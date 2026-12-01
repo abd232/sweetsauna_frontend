@@ -1,8 +1,45 @@
 /*
- * client.js — one small helper for calling the backend.
+ * client.js — small helpers for calling the backend.
  * Paths start with /api; in development Vite forwards them to the ASP.NET backend
  * (see the proxy in vite.config.js).
  */
+
+/**
+ * Error thrown when the backend answers with an error status.
+ * For validation errors (400), `fieldErrors` maps field names to a message:
+ *   { name: 'Name is required.', price: "Price can't be less than 0." }
+ */
+export class ApiError extends Error {
+  constructor(status, message, fieldErrors = {}) {
+    super(message)
+    this.status = status
+    this.fieldErrors = fieldErrors
+  }
+}
+
+async function toApiError(response, url) {
+  let body = null
+  try {
+    body = await response.json()
+  } catch {
+    // not JSON (e.g. the backend isn't running and the proxy answered)
+  }
+
+  // ASP.NET validation problem: { errors: { name: ["..."], ... } } → first message per field
+  const fieldErrors = {}
+  for (const [field, messages] of Object.entries(body?.errors ?? {})) {
+    fieldErrors[field] = Array.isArray(messages) ? messages[0] : String(messages)
+  }
+
+  const message =
+    response.status === 404
+      ? 'Not found. It may have been deleted — reload the page.'
+      : response.status >= 500
+        ? 'The server had a problem. Check that the backend and database are running.'
+        : body?.title ?? `Request failed (${response.status}): ${url}`
+
+  return new ApiError(response.status, message, fieldErrors)
+}
 
 /**
  * GET a backend endpoint and return its JSON.
@@ -25,9 +62,25 @@ export async function apiGet(path, params = {}) {
   const url = query.size ? `${path}?${query}` : path
   const response = await fetch(url)
 
-  if (!response.ok) {
-    throw new Error(`Request failed (${response.status}): ${url}`)
-  }
-
+  if (!response.ok) throw await toApiError(response, url)
   return response.json()
+}
+
+/**
+ * Send data to the backend: POST / PUT / DELETE.
+ * @param {string} method "POST" | "PUT" | "DELETE"
+ * @param {string} path   e.g. "/api/admin/products/3"
+ * @param {object|FormData} [body] a plain object is sent as JSON; FormData as a file upload
+ * @returns the JSON response, or null for "204 No Content"
+ */
+export async function apiSend(method, path, body) {
+  const isForm = body instanceof FormData
+  const response = await fetch(path, {
+    method,
+    headers: body && !isForm ? { 'Content-Type': 'application/json' } : undefined,
+    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+  })
+
+  if (!response.ok) throw await toApiError(response, path)
+  return response.status === 204 ? null : response.json()
 }

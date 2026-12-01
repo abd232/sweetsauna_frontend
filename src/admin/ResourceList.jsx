@@ -9,12 +9,13 @@
  */
 import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { Ban, CheckCircle2, Pencil, Plus, Search, ShieldCheck, Trash2 } from 'lucide-react'
+import { AlertCircle, Ban, CheckCircle2, Pencil, Plus, Search, ShieldCheck, Trash2 } from 'lucide-react'
 import { formatPrice } from '../utils/format'
 import { useAdminData } from './AdminDataContext'
+import CatalogGate from './CatalogGate'
 import ConfirmDialog from './ConfirmDialog'
 import { formatDate } from './orderUtils'
-import { RESOURCES, fromSlug } from './resources'
+import { CATALOG_KEYS, RESOURCES, fromSlug } from './resources'
 
 /** How a cell value is displayed, based on the column's "format". */
 function formatCell(value, format) {
@@ -45,6 +46,7 @@ export default function ResourceList() {
   const [toDelete, setToDelete] = useState(null) // the row waiting for "are you sure?"
   const [toBlock, setToBlock] = useState(null) // the user waiting for "are you sure?"
   const [localMessage, setLocalMessage] = useState(null) // e.g. 'X was deleted' or 'X was blocked'
+  const [errorMessage, setErrorMessage] = useState(null) // e.g. delete failed
 
   // Clear the search box and messages when switching to another table in the sidebar.
   const [currentSlug, setCurrentSlug] = useState(slug)
@@ -52,6 +54,7 @@ export default function ResourceList() {
     setCurrentSlug(slug)
     setSearch('')
     setLocalMessage(null)
+    setErrorMessage(null)
   }
 
   if (!resource) {
@@ -79,10 +82,17 @@ export default function ResourceList() {
   // Message passed from the form after saving (see ResourceForm.jsx), or after deleting here.
   const message = localMessage ?? location.state?.flash
 
-  const confirmDelete = () => {
-    deleteRow(key, toDelete.id)
-    setLocalMessage(`“${toDelete.name}” was deleted.`)
+  const confirmDelete = async () => {
+    const row = toDelete
     setToDelete(null)
+    setErrorMessage(null)
+    try {
+      await deleteRow(key, row.id)
+      setLocalMessage(`“${row.name}” was deleted.`)
+    } catch (error) {
+      setLocalMessage(null)
+      setErrorMessage(`Couldn't delete “${row.name}”: ${error.message}`)
+    }
   }
 
   const unblock = (phoneNumber, name) => {
@@ -110,12 +120,20 @@ export default function ResourceList() {
         )}
       </div>
 
-      {message && (
+      {errorMessage && (
+        <div className="admin-alert" role="alert">
+          <AlertCircle size={19} /> {errorMessage}
+        </div>
+      )}
+
+      {message && !errorMessage && (
         <div className="admin-flash">
           <CheckCircle2 size={19} /> {message}
         </div>
       )}
 
+      {/* Catalog tables come from the backend: show loading / error until they're ready */}
+      <MaybeGate enabled={CATALOG_KEYS.includes(key)}>
       <section className="admin-card">
         <div className="admin-toolbar">
           <div className="admin-search">
@@ -214,6 +232,8 @@ export default function ResourceList() {
         )}
       </section>
 
+      </MaybeGate>
+
       {resource.blockable && (
         <BlockedPhones list={data.blockedPhoneNumbers} onUnblock={(entry) => unblock(entry.phoneNumber, entry.userName)} />
       )}
@@ -281,4 +301,9 @@ function BlockedPhones({ list, onUnblock }) {
       )}
     </section>
   )
+}
+
+/** Wraps children in <CatalogGate> only for backend tables. */
+function MaybeGate({ enabled, children }) {
+  return enabled ? <CatalogGate>{children}</CatalogGate> : children
 }

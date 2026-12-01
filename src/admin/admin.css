@@ -1091,3 +1091,55 @@
 .admin-dual-gap {
   height: 12px;
 }
+
+/* ---------- Backend states: loading, errors, saving ---------- */
+.admin-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.admin-state h2 {
+  font-size: 19px;
+}
+
+.admin-state-error svg {
+  color: var(--color-danger);
+}
+
+.admin-spin {
+  color: var(--color-muted);
+  animation: admin-spin 0.9s linear infinite;
+}
+
+@keyframes admin-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Red message (save/delete failed, backend unreachable) */
+.admin-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 19px;
+  margin-bottom: 19px;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-weight: 600;
+}
+
+.admin-alert .admin-link {
+  font-size: inherit;
+}
+
+.admin-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

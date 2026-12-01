@@ -1,76 +1,115 @@
 /*
- * AdminDataProvider.jsx — holds the admin data IN MEMORY (preview mode).
+ * AdminDataProvider.jsx — the admin's data.
  *
- * Save / delete / status changes really update the lists, but everything
- * resets when the page is refreshed. When the backend is connected, these same
- * functions will call /api/admin/... instead, and the pages won't need to change.
+ * CATALOG (products, categories, tags, special menus, discounts) → the real backend:
+ *   loaded from GET /api/admin/<table>, saved with POST / PUT / DELETE.
+ *   The backend keeps links in sync on both sides (e.g. discount ⇄ products), so after
+ *   every change we reload all catalog tables, plus the shop's data so the store updates too.
  *
- * Linked fields are kept in sync both ways (see "inverse" in resources.js):
- * checking a product inside a discount also adds the discount to that product.
+ * USERS, BLOCKED PHONE NUMBERS, ORDERS → still preview data in memory (sampleData.js)
+ *   until auth and orders exist in the backend. Changes there reset on refresh.
  */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { useQueries, useQueryClient } from '@tanstack/react-query'
+import { apiGet, apiSend } from '../api/client'
 import { AdminDataContext } from './AdminDataContext'
-import { RESOURCES, isLinkField } from './resources'
-import { SAMPLE_DATA } from './sampleData'
+import { CATALOG_KEYS, RESOURCES, isLinkField, toSlug } from './resources'
+import { PREVIEW_DATA } from './sampleData'
 
-/** Make every row on the other side of each relation agree with `row`. */
-function syncInverse(data, key, row) {
-  const next = { ...data }
+const apiPath = (key, id) => `/api/admin/${toSlug(key)}${id != null ? `/${id}` : ''}`
+
+/** The JSON body for a save: only the form fields (no id, no imageUrl). */
+function toRequestBody(key, row) {
+  const body = {}
   for (const field of RESOURCES[key].fields) {
-    if (!isLinkField(field) || !field.inverse) continue
-    const linkedIds = row[field.name] ?? []
-    next[field.resource] = next[field.resource].map((other) => {
-      const current = other[field.inverse] ?? []
-      const shouldLink = linkedIds.includes(other.id)
-      const isLinked = current.includes(row.id)
-      if (shouldLink === isLinked) return other
-      return {
-        ...other,
-        [field.inverse]: shouldLink ? [...current, row.id] : current.filter((id) => id !== row.id),
-      }
-    })
+    if (field.type === 'image') continue
+    body[field.name] = isLinkField(field) ? (row[field.name] ?? []) : row[field.name]
   }
-  return next
-}
-
-/** Remove a deleted row's id from every relation field that points at its table. */
-function removeReferences(data, key, id) {
-  const next = { ...data }
-  for (const [otherKey, resource] of Object.entries(RESOURCES)) {
-    for (const field of resource.fields) {
-      if (!isLinkField(field) || field.resource !== key) continue
-      next[otherKey] = next[otherKey].map((row) =>
-        row[field.name]?.includes(id) ? { ...row, [field.name]: row[field.name].filter((v) => v !== id) } : row,
-      )
-    }
-  }
-  return next
+  return body
 }
 
 export default function AdminDataProvider({ children }) {
-  const [data, setData] = useState(SAMPLE_DATA)
+  const queryClient = useQueryClient()
 
-  /** Add (row without id) or update (row with id). Returns the saved row's id. */
+  /* ---------- Catalog: loaded from the backend ---------- */
+  const catalogQueries = useQueries({
+    queries: CATALOG_KEYS.map((key) => ({
+      queryKey: ['admin', key],
+      queryFn: () => apiGet(apiPath(key)),
+    })),
+  })
+
+  const catalog = {}
+  CATALOG_KEYS.forEach((key, i) => {
+    catalog[key] = catalogQueries[i].data ?? []
+  })
+
+  const catalogStatus = {
+    isLoading: catalogQueries.some((q) => q.isLoading),
+    isError: catalogQueries.some((q) => q.isError),
+    error: catalogQueries.find((q) => q.error)?.error,
+    retry: () => catalogQueries.forEach((q) => q.isError && q.refetch()),
+  }
+
+  /** Reload every catalog table in the admin and the shop's cached data. */
+  const refreshCatalog = useCallback(async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['admin'] }),
+      ...['products', 'categories', 'tags', 'special-menus'].map((key) =>
+        queryClient.invalidateQueries({ queryKey: [key] }),
+      ),
+    ])
+  }, [queryClient])
+
+  /**
+   * Add (row without id) or update (row with id) a catalog row.
+   * For products, `image` is the form's image value { file, previewUrl }:
+   *   a new file → uploaded after saving; previewUrl removed → image deleted.
+   * Throws ApiError (with fieldErrors) when the backend rejects it.
+   */
   const saveRow = useCallback(
-    (key, row) => {
-      const id = row.id ?? Math.max(0, ...data[key].map((r) => r.id)) + 1
-      const saved = { ...row, id }
-      setData((current) => {
-        const exists = current[key].some((r) => r.id === id)
-        const rows = exists ? current[key].map((r) => (r.id === id ? saved : r)) : [...current[key], saved]
-        return syncInverse({ ...current, [key]: rows }, key, saved)
-      })
-      return id
+    async (key, row, image) => {
+      const body = toRequestBody(key, row)
+      let saved =
+        row.id == null ? await apiSend('POST', apiPath(key), body) : await apiSend('PUT', apiPath(key, row.id), body)
+
+      if (key === 'products' && image) {
+        try {
+          if (image.file) {
+            const form = new FormData()
+            form.append('file', image.file)
+            saved = await apiSend('POST', `${apiPath(key, saved.id)}/image`, form)
+          } else if (!image.previewUrl && saved.imageUrl) {
+            saved = await apiSend('DELETE', `${apiPath(key, saved.id)}/image`)
+          }
+        } catch (error) {
+          // The product itself was saved; refresh so the list shows it, then report the image problem.
+          await refreshCatalog()
+          error.savedRow = saved
+          throw error
+        }
+      }
+
+      await refreshCatalog()
+      return saved
     },
-    [data],
+    [refreshCatalog],
   )
 
-  const deleteRow = useCallback((key, id) => {
-    setData((current) => removeReferences({ ...current, [key]: current[key].filter((r) => r.id !== id) }, key, id))
-  }, [])
+  /** Delete a catalog row. Throws ApiError on failure. */
+  const deleteRow = useCallback(
+    async (key, id) => {
+      await apiSend('DELETE', apiPath(key, id))
+      await refreshCatalog()
+    },
+    [refreshCatalog],
+  )
+
+  /* ---------- Users / blocked numbers / orders: preview data in memory ---------- */
+  const [preview, setPreview] = useState(PREVIEW_DATA)
 
   const setOrderStatus = useCallback((orderId, status) => {
-    setData((current) => ({
+    setPreview((current) => ({
       ...current,
       orders: current.orders.map((order) => (order.id === orderId ? { ...order, status } : order)),
     }))
@@ -78,7 +117,7 @@ export default function AdminDataProvider({ children }) {
 
   /** Block a user: mark them blocked and ban their phone number from registering. */
   const blockUser = useCallback((userId) => {
-    setData((current) => {
+    setPreview((current) => {
       const user = current.users.find((u) => u.id === userId)
       if (!user || user.isBlocked) return current
       const alreadyBanned = current.blockedPhoneNumbers.some((b) => b.phoneNumber === user.phoneNumber)
@@ -95,22 +134,25 @@ export default function AdminDataProvider({ children }) {
     })
   }, [])
 
-  /**
-   * Unblock a phone number: remove it from the ban list and make every user
-   * with that number active again.
-   */
+  /** Unblock a phone number: remove it from the ban list and make its users active again. */
   const unblockPhone = useCallback((phoneNumber) => {
-    setData((current) => ({
+    setPreview((current) => ({
       ...current,
       users: current.users.map((u) => (u.phoneNumber === phoneNumber ? { ...u, isBlocked: false } : u)),
       blockedPhoneNumbers: current.blockedPhoneNumbers.filter((b) => b.phoneNumber !== phoneNumber),
     }))
   }, [])
 
-  const value = useMemo(
-    () => ({ data, saveRow, deleteRow, setOrderStatus, blockUser, unblockPhone }),
-    [data, saveRow, deleteRow, setOrderStatus, blockUser, unblockPhone],
-  )
+  // Rebuilt every render (cheap): the catalog comes straight from the queries above.
+  const value = {
+    data: { ...catalog, ...preview },
+    catalogStatus,
+    saveRow,
+    deleteRow,
+    setOrderStatus,
+    blockUser,
+    unblockPhone,
+  }
 
   return <AdminDataContext.Provider value={value}>{children}</AdminDataContext.Provider>
 }

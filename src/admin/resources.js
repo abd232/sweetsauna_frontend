@@ -154,6 +154,9 @@ export const RESOURCES = {
 /** True for fields that link to rows of another table (checkbox list or dual list). */
 export const isLinkField = (field) => field.type === 'relation' || field.type === 'dualList'
 
+/** Tables stored in the backend (the rest of the admin is still preview data). */
+export const CATALOG_KEYS = ['products', 'categories', 'tags', 'specialMenus', 'discounts']
+
 /** Sidebar / dashboard sections, in order. Orders has its own pages but is listed here too. */
 export const SECTIONS = [
   { title: 'Catalog', keys: ['products', 'categories', 'tags', 'specialMenus', 'discounts'] },

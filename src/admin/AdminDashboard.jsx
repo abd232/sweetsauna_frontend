@@ -6,10 +6,19 @@
 import { Link } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { useAdminData } from './AdminDataContext'
-import { ORDERS_INFO, RESOURCES, SECTIONS, titleOf, toSlug } from './resources'
+import { CATALOG_KEYS, ORDERS_INFO, RESOURCES, SECTIONS, titleOf, toSlug } from './resources'
 
 export default function AdminDashboard() {
-  const { data } = useAdminData()
+  const { data, catalogStatus } = useAdminData()
+
+  // Row count; catalog tables show "…" while loading and "—" if the backend can't be reached.
+  const countOf = (key) => {
+    if (CATALOG_KEYS.includes(key)) {
+      if (catalogStatus.isLoading) return '…'
+      if (catalogStatus.isError) return '—'
+    }
+    return data[key].length
+  }
 
   return (
     <>
@@ -19,6 +28,15 @@ export default function AdminDashboard() {
           <p className="admin-muted">Manage the store catalog, customers and orders.</p>
         </div>
       </div>
+
+      {catalogStatus.isError && (
+        <div className="admin-alert" role="alert">
+          Couldn't reach the backend: {catalogStatus.error?.message}{' '}
+          <button type="button" className="admin-link" onClick={catalogStatus.retry}>
+            Try again
+          </button>
+        </div>
+      )}
 
       {SECTIONS.map((section) => (
         <section key={section.title} className="admin-card">
@@ -37,7 +55,7 @@ export default function AdminDashboard() {
                       </Link>
                     </td>
                     <td className="admin-muted">{description}</td>
-                    <td className="num">{data[key].length}</td>
+                    <td className="num">{countOf(key)}</td>
                     <td>
                       <div className="actions">
                       {canAdd && (

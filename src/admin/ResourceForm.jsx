@@ -4,13 +4,15 @@
  *   /admin/products/3    → filled form  ("Edit product", plus a Delete button)
  *
  * The inputs are drawn from the "fields" list in resources.js.
- * "Save" checks the form, saves the row (in memory for now — see AdminDataProvider.jsx)
- * and goes back to the list with a "saved" message.
+ * "Save" checks the form in the browser, then saves it to the backend (AdminDataProvider.jsx).
+ * If the backend rejects something, its messages appear under the matching fields.
+ * After saving, it goes back to the list with a "saved" message.
  */
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ImagePlus, Search, Trash2, X } from 'lucide-react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { AlertCircle, ArrowLeft, ImagePlus, Search, Trash2, X } from 'lucide-react'
 import { useAdminData } from './AdminDataContext'
+import CatalogGate from './CatalogGate'
 import ConfirmDialog from './ConfirmDialog'
 import DualListInput from './DualListInput'
 import { RESOURCES, fromSlug, isLinkField, toSlug } from './resources'
@@ -19,6 +21,15 @@ import { RESOURCES, fromSlug, isLinkField, toSlug } from './resources'
 /* Page: works out which resource/row we're on, then shows the form.   */
 /* ------------------------------------------------------------------ */
 export default function ResourceForm() {
+  // Wait for the catalog to load before looking for the row being edited.
+  return (
+    <CatalogGate>
+      <ResourceFormPage />
+    </CatalogGate>
+  )
+}
+
+function ResourceFormPage() {
   const { resource: slug, id } = useParams()
   const { data } = useAdminData()
   const key = fromSlug(slug)
@@ -101,7 +112,7 @@ function toRow(fields, values) {
   for (const field of fields) {
     const value = values[field.name]
     if (field.type === 'image') {
-      row.imageUrl = value.previewUrl
+      continue // the image is uploaded separately (see AdminDataProvider.saveRow)
     } else if (field.type === 'number' || field.type === 'select') {
       row[field.name] = value === '' ? null : Number(value)
     } else if (isLinkField(field)) {
@@ -119,9 +130,13 @@ function toRow(fields, values) {
 /* ------------------------------------------------------------------ */
 function FormBody({ resourceKey, resource, row }) {
   const navigate = useNavigate()
+  const location = useLocation()
   const { saveRow, deleteRow } = useAdminData()
   const [values, setValues] = useState(() => initialValues(resource.fields, row))
   const [errors, setErrors] = useState({})
+  // Problem not tied to one field. Can arrive from the previous page (see the image case below).
+  const [formError, setFormError] = useState(() => location.state?.formError ?? null)
+  const [busy, setBusy] = useState(false) // true while saving or deleting
   const [confirmingDelete, setConfirmingDelete] = useState(false)
 
   const listPath = `/admin/${toSlug(resourceKey)}`
@@ -131,20 +146,47 @@ function FormBody({ resourceKey, resource, row }) {
     setErrors((current) => ({ ...current, [name]: undefined })) // clear the error as you fix it
   }
 
-  const onSubmit = (event) => {
+  const onSubmit = async (event) => {
     event.preventDefault()
+    if (busy) return
+    setFormError(null)
+
+    // 1) Check in the browser first (instant feedback).
     const found = validate(resource.fields, values)
     setErrors(found)
     if (Object.keys(found).length > 0) return
 
-    const saved = { ...row, ...toRow(resource.fields, values) }
-    saveRow(resourceKey, saved)
-    navigate(listPath, { state: { flash: `“${saved.name}” was ${row ? 'updated' : 'added'}.` } })
+    // 2) Save to the backend.
+    const payload = { id: row?.id, ...toRow(resource.fields, values) }
+    setBusy(true)
+    try {
+      await saveRow(resourceKey, payload, values.image)
+      navigate(listPath, { state: { flash: `“${payload.name}” was ${row ? 'updated' : 'added'}.` } })
+    } catch (error) {
+      setBusy(false)
+      setErrors(error.fieldErrors ?? {})
+      if (error.savedRow) {
+        // The product was saved but the image upload failed.
+        const message = `The ${resource.singular} was saved, but the image wasn't: ${error.fieldErrors?.image ?? error.message}`
+        if (row) setFormError(message)
+        // A new product now exists: continue on its edit page so saving again doesn't create a duplicate.
+        else navigate(`${listPath}/${error.savedRow.id}`, { replace: true, state: { formError: message } })
+      } else if (!error.fieldErrors || Object.keys(error.fieldErrors).length === 0) {
+        setFormError(error.message)
+      }
+    }
   }
 
-  const onDelete = () => {
-    deleteRow(resourceKey, row.id)
-    navigate(listPath, { state: { flash: `“${row.name}” was deleted.` } })
+  const onDelete = async () => {
+    setConfirmingDelete(false)
+    setBusy(true)
+    try {
+      await deleteRow(resourceKey, row.id)
+      navigate(listPath, { state: { flash: `“${row.name}” was deleted.` } })
+    } catch (error) {
+      setBusy(false)
+      setFormError(`Couldn't delete: ${error.message}`)
+    }
   }
 
   return (
@@ -163,6 +205,12 @@ function FormBody({ resourceKey, resource, row }) {
         </div>
       </div>
 
+      {formError && (
+        <div className="admin-alert" role="alert">
+          <AlertCircle size={19} /> {formError}
+        </div>
+      )}
+
       <form className="admin-card admin-form" onSubmit={onSubmit} noValidate>
         {resource.fields.map((field) => (
           <FormField
@@ -175,8 +223,8 @@ function FormBody({ resourceKey, resource, row }) {
         ))}
 
         <div className="admin-form-actions">
-          <button type="submit" className="admin-btn">
-            {row ? 'Save changes' : `Add ${resource.singular}`}
+          <button type="submit" className="admin-btn" disabled={busy}>
+            {busy ? 'Saving…' : row ? 'Save changes' : `Add ${resource.singular}`}
           </button>
           <Link to={listPath} className="admin-btn admin-btn-ghost">
             Cancel
@@ -189,6 +237,7 @@ function FormBody({ resourceKey, resource, row }) {
             <button
               type="button"
               className="admin-btn admin-btn-danger-ghost admin-form-delete"
+              disabled={busy}
               onClick={() => setConfirmingDelete(true)}
             >
               <Trash2 size={18} /> Delete
