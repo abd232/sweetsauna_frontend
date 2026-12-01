@@ -1,0 +1,102 @@
+/*
+ * Drawer.css — panels that slide in from the side (mobile menu, cart).
+ * "start" = the right side in Arabic (RTL), "end" = the left side.
+ */
+.drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: min(88vw, 400px);
+  background: var(--color-bg);
+  color: var(--color-text);
+  box-shadow: var(--shadow);
+}
+
+.drawer-start {
+  inset-inline-start: 0;
+  animation: slide-from-start 250ms ease;
+}
+
+.drawer-end {
+  inset-inline-end: 0;
+  animation: slide-from-end 250ms ease;
+}
+
+/* In RTL the start side is the right, so "from start" slides in from the right */
+@keyframes slide-from-start {
+  from { transform: translateX(100%); }
+}
+
+@keyframes slide-from-end {
+  from { transform: translateX(-100%); }
+}
+
+.drawer-dark {
+  background: var(--color-dark);
+  color: #fff;
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.drawer-dark .drawer-header {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.drawer-title {
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-4);
+}
+
+.drawer-footer {
+  padding: var(--space-4);
+  /* keeps buttons above the iPhone home bar */
+  padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+/* Light-colored drawers: make icon buttons hover gray instead of white */
+.drawer:not(.drawer-dark) .icon-btn:hover {
+  background: var(--color-surface);
+}
+
+/* ---------- Mobile menu links ---------- */
+.mobile-menu-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+}
+
+.mobile-menu-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: var(--text-lg);
+  color: #d1d5db;
+}
+
+.mobile-menu-link.active {
+  background: var(--color-brand);
+  color: var(--color-dark);
+}

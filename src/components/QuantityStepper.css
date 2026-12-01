@@ -1,0 +1,40 @@
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--color-dark);
+  color: #fff;
+  border-radius: var(--radius-full);
+  padding: 3px;
+}
+
+.stepper-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  color: #fff;
+  transition: background var(--transition);
+}
+
+.stepper-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.stepper-value {
+  min-width: 2ch;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* Smaller version used inside the cart */
+.stepper-sm {
+  padding: 2px;
+}
+
+.stepper-sm .stepper-btn {
+  width: 30px;
+  height: 30px;
+}

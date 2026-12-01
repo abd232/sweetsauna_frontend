@@ -1,0 +1,113 @@
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.filter-label {
+  font-weight: 700;
+}
+
+/* Inputs: 16px font stops iPhones from zooming in when you tap them */
+.filters input {
+  width: 100%;
+  min-height: var(--tap-size);
+  padding: 0 var(--space-3);
+  font-size: 16px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  transition: border-color var(--transition);
+}
+
+.filters input:focus {
+  outline: none;
+  border-color: var(--color-dark);
+}
+
+/* ---------- Search ---------- */
+.search-box {
+  position: relative;
+}
+
+.search-box input {
+  padding-inline: 40px;
+}
+
+.search-box input::-webkit-search-cancel-button {
+  display: none; /* we use our own ✕ button */
+}
+
+.search-icon {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: var(--space-3);
+  transform: translateY(-50%);
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+.search-clear {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: var(--space-2);
+  transform: translateY(-50%);
+  display: inline-flex;
+  padding: var(--space-1);
+  border-radius: var(--radius-full);
+  color: var(--color-muted);
+}
+
+/* ---------- Chips (categories, tags) ---------- */
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  min-height: 38px;
+  padding: 0 var(--space-4);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-full);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  transition: all var(--transition);
+}
+
+.chip:hover {
+  border-color: var(--color-dark);
+}
+
+.chip.active {
+  background: var(--color-dark);
+  border-color: var(--color-dark);
+  color: #fff;
+}
+
+/* ---------- Price ---------- */
+.price-range {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.price-range label {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+
+.price-dash {
+  padding-bottom: var(--space-3);
+  color: var(--color-muted);
+}

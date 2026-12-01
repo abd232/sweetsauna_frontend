@@ -1,0 +1,24 @@
+/* Centered message pages (Orders placeholder, 404) */
+.simple-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 55vh;
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.simple-page h1 {
+  color: var(--color-text);
+  font-size: var(--text-2xl);
+}
+
+.simple-page-code {
+  font-size: 4.5rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--color-brand);
+  -webkit-text-stroke: 2px var(--color-dark);
+}
