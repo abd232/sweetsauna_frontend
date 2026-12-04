@@ -137,14 +137,15 @@ export const RESOURCES = {
   users: {
     title: 'Users',
     singular: 'user',
-    description: 'Customer accounts (created by shoppers when they sign up).',
+    description: 'Shoppers (they sign up themselves with their phone number + SMS code).',
     readOnly: true,
     blockable: true, // each row gets a "Block" button (see ResourceList.jsx)
     columns: [
       { name: 'name', label: 'Name' },
       { name: 'phoneNumber', label: 'Phone number' },
       { name: 'address', label: 'Address' },
-      { name: 'isAuthenticated', label: 'Authenticated', format: 'bool' },
+      { name: 'isAuthenticated', label: 'Phone verified', format: 'bool' },
+      { name: 'orderCount', label: 'Orders' },
       { name: 'isBlocked', label: 'Status', format: 'blocked' },
     ],
     fields: [],
@@ -153,9 +154,6 @@ export const RESOURCES = {
 
 /** True for fields that link to rows of another table (checkbox list or dual list). */
 export const isLinkField = (field) => field.type === 'relation' || field.type === 'dualList'
-
-/** Tables stored in the backend (the rest of the admin is still preview data). */
-export const CATALOG_KEYS = ['products', 'categories', 'tags', 'specialMenus', 'discounts']
 
 /** Sidebar / dashboard sections, in order. Orders has its own pages but is listed here too. */
 export const SECTIONS = [

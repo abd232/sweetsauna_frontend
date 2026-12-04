@@ -1,16 +1,28 @@
 /*
  * OrderDetail.jsx — /admin/orders/:id : one order's details.
  *   left:  the items (product, price, quantity, line total) and the order total
- *   right: status dropdown + customer info
+ *   right: status dropdown + delivery details
+ *
+ * Name, phone, address and prices are the copies saved when the order was placed,
+ * so they don't change if the customer edits their details or a product changes later.
  */
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { formatPrice } from '../utils/format'
 import { useAdminData } from './AdminDataContext'
+import CatalogGate from './CatalogGate'
 import OrderStatusSelect from './OrderStatusSelect'
-import { formatDate, orderTotal } from './orderUtils'
+import { formatDate } from './orderUtils'
 
 export default function OrderDetail() {
+  return (
+    <CatalogGate>
+      <OrderDetailPage />
+    </CatalogGate>
+  )
+}
+
+function OrderDetailPage() {
   const { id } = useParams()
   const { data } = useAdminData()
   const order = data.orders.find((o) => String(o.id) === id)
@@ -26,7 +38,7 @@ export default function OrderDetail() {
     )
   }
 
-  const customer = data.users.find((user) => user.id === order.userId)
+  const user = data.users.find((u) => u.id === order.userId)
 
   return (
     <>
@@ -53,15 +65,22 @@ export default function OrderDetail() {
               </tr>
             </thead>
             <tbody>
-              {order.items.map((item) => (
-                <tr key={item.productId}>
+              {order.items.map((item, index) => (
+                <tr key={index}>
                   <td>
-                    {data.products.some((p) => p.id === item.productId) ? (
+                    {item.productId != null && data.products.some((p) => p.id === item.productId) ? (
                       <Link to={`/admin/products/${item.productId}`} className="admin-link">
                         {item.name}
                       </Link>
                     ) : (
-                      item.name
+                      <>
+                        {item.name} <span className="admin-muted admin-small">(product deleted)</span>
+                      </>
+                    )}
+                    {item.arabicName && (
+                      <div className="admin-muted admin-small" dir="rtl">
+                        {item.arabicName}
+                      </div>
                     )}
                   </td>
                   <td className="num">{formatPrice(item.price)}</td>
@@ -76,7 +95,7 @@ export default function OrderDetail() {
                   <strong>Order total</strong>
                 </td>
                 <td className="num">
-                  <strong>{formatPrice(orderTotal(order))}</strong>
+                  <strong>{formatPrice(order.total)}</strong>
                 </td>
               </tr>
             </tfoot>
@@ -87,31 +106,32 @@ export default function OrderDetail() {
           <section className="admin-card">
             <h2 className="admin-card-title">Status</h2>
             <OrderStatusSelect order={order} />
-            <p className="admin-help">Changes are applied immediately.</p>
+            <p className="admin-help">Saved immediately. The customer sees it on their orders page.</p>
           </section>
 
           <section className="admin-card">
-            <h2 className="admin-card-title">Customer</h2>
-            {customer ? (
-              <dl className="admin-details">
-                <dt>Name</dt>
-                <dd>{customer.name}</dd>
-                <dt>Phone</dt>
-                <dd>{customer.phoneNumber}</dd>
-                <dt>Address</dt>
-                <dd>{customer.address}</dd>
-                <dt>Authenticated</dt>
-                <dd>
-                  {customer.isAuthenticated ? (
-                    <span className="admin-badge admin-badge-green">Yes</span>
-                  ) : (
-                    <span className="admin-badge">No</span>
-                  )}
-                </dd>
-              </dl>
-            ) : (
-              <p className="admin-muted">This user no longer exists.</p>
-            )}
+            <h2 className="admin-card-title">Delivery</h2>
+            <dl className="admin-details">
+              <dt>Name</dt>
+              <dd>{order.customerName}</dd>
+              <dt>Phone</dt>
+              <dd>
+                <a href={`tel:${order.phoneNumber}`} className="admin-link">
+                  {order.phoneNumber}
+                </a>
+              </dd>
+              <dt>Address</dt>
+              <dd dir="auto">{order.address}</dd>
+              <dt>Account</dt>
+              <dd>
+                {user?.isBlocked ? (
+                  <span className="admin-badge admin-badge-red">Blocked</span>
+                ) : (
+                  <span className="admin-badge admin-badge-green">Active</span>
+                )}{' '}
+                <span className="admin-muted admin-small">{user?.orderCount ?? '?'} orders in total</span>
+              </dd>
+            </dl>
           </section>
         </div>
       </div>

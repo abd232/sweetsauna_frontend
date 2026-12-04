@@ -8,15 +8,23 @@ import { Link } from 'react-router-dom'
 import { Eye } from 'lucide-react'
 import { formatPrice } from '../utils/format'
 import { useAdminData } from './AdminDataContext'
+import CatalogGate from './CatalogGate'
 import OrderStatusSelect from './OrderStatusSelect'
-import { formatDate, orderTotal } from './orderUtils'
+import { formatDate } from './orderUtils'
 import { ORDERS_INFO, ORDER_STATUSES } from './resources'
 
 export default function OrdersList() {
+  return (
+    <CatalogGate>
+      <OrdersListPage />
+    </CatalogGate>
+  )
+}
+
+function OrdersListPage() {
   const { data } = useAdminData()
   const [statusFilter, setStatusFilter] = useState('') // '' = all
 
-  const usersById = Object.fromEntries(data.users.map((user) => [user.id, user]))
   const orders = data.orders
     .filter((order) => !statusFilter || order.status === statusFilter)
     .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -79,11 +87,14 @@ export default function OrdersList() {
                       #{order.id}
                     </Link>
                   </td>
-                  <td>{usersById[order.userId]?.name ?? <span className="admin-muted">Deleted user</span>}</td>
+                  <td>
+                    {order.customerName}
+                    <div className="admin-muted admin-small">{order.phoneNumber}</div>
+                  </td>
                   <td className="admin-muted">{formatDate(order.createdAt)}</td>
                   <td className="num">{order.items.reduce((sum, item) => sum + item.quantity, 0)}</td>
                   <td className="num">
-                    <strong>{formatPrice(orderTotal(order))}</strong>
+                    <strong>{formatPrice(order.total)}</strong>
                   </td>
                   <td>
                     <OrderStatusSelect order={order} />

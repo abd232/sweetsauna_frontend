@@ -226,3 +226,12 @@ ul {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Spinning loader (buttons, loading screens) */
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

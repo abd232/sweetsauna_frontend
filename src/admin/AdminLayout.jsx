@@ -69,9 +69,7 @@ export default function AdminLayout() {
 
         <div className="admin-main">
           <header className="admin-topbar">
-            <span className="admin-preview-note" title="Users, blocking and orders use sample data until auth is built">
-              Catalog is live · Users &amp; orders are preview data
-            </span>
+            <span />
             <div className="admin-topbar-right">
               <Link to="/" className="admin-topbar-link">
                 View site <ExternalLink size={18} />

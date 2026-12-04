@@ -1,78 +1,121 @@
 /*
- * CartProvider.jsx — holds the shopping cart.
+ * CartProvider.jsx — the shopping cart, saved on the server (/api/cart).
  *
- * For now the cart is saved in the browser (localStorage), so it survives a refresh
- * but is not shared between devices. When auth is added, the same functions here
- * will call the backend cart API instead, and the components won't need to change.
+ * The cart belongs to a signed-in shopper, so:
+ *   addItem(product)  → signs in first if needed (pop-up), then adds the product
+ *   openCart()        → signs in first if needed, then opens the cart drawer
+ * Prices always come from the server (discounts included).
  *
- * Each cart item: { id, name, arabicName, price, imageUrl, quantity }
+ * Each cart item: { id (product id), name, arabicName, price, originalPrice, imageUrl, quantity }
+ * The functions keep the same names as before, so components didn't need to change.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { CART_KEY, addToCart, getCart, removeFromCart, setCartQuantity } from '../api/customer'
+import { useCustomer } from '../customer/CustomerContext'
 import { CartContext } from './CartContext'
 
-const STORAGE_KEY = 'sweetSauna.cart'
+const EMPTY = { items: [], count: 0, total: 0 }
 
-function loadCart() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
-    return Array.isArray(saved) ? saved : []
-  } catch {
-    return [] // broken or missing data: start with an empty cart
-  }
-}
+/** Backend cart line → the shape the components use. */
+const toItem = (line) => ({
+  id: line.productId,
+  name: line.name,
+  arabicName: line.arabicName,
+  price: line.price,
+  originalPrice: line.originalPrice,
+  imageUrl: line.imageUrl,
+  quantity: line.quantity,
+})
 
 export default function CartProvider({ children }) {
-  const [items, setItems] = useState(loadCart)
-  const [isOpen, setIsOpen] = useState(false) // is the cart drawer showing?
+  const queryClient = useQueryClient()
+  const { isSignedIn, requireCustomer, markSignedOut } = useCustomer()
+  const [isOpen, setIsOpen] = useState(false)
+  const [error, setError] = useState(null)
 
-  // Save to localStorage every time the cart changes.
+  // The cart used to live in the browser; it's on the server now. Clear the old copy once.
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items))
-  }, [items])
-
-  /** Add a product, or increase its quantity if it's already in the cart. */
-  const addItem = useCallback((product, quantity = 1) => {
-    setItems((current) => {
-      const existing = current.find((item) => item.id === product.id)
-      if (existing) {
-        return current.map((item) =>
-          item.id === product.id ? { ...item, quantity: item.quantity + quantity } : item,
-        )
-      }
-      const { id, name, arabicName, price, imageUrl } = product
-      return [...current, { id, name, arabicName, price, imageUrl, quantity }]
-    })
+    localStorage.removeItem('sweetSauna.cart')
   }, [])
 
-  /** Set an exact quantity; 0 or less removes the item. */
-  const setQuantity = useCallback((productId, quantity) => {
-    setItems((current) =>
-      quantity < 1
-        ? current.filter((item) => item.id !== productId)
-        : current.map((item) => (item.id === productId ? { ...item, quantity } : item)),
-    )
-  }, [])
+  const cart = useQuery({
+    queryKey: CART_KEY,
+    queryFn: getCart,
+    enabled: isSignedIn,
+    retry: false,
+  })
 
-  const removeItem = useCallback((productId) => {
-    setItems((current) => current.filter((item) => item.id !== productId))
-  }, [])
+  // Signed out by the server (e.g. the number was blocked) → forget the cart.
+  useEffect(() => {
+    if (cart.error?.status === 401) markSignedOut()
+  }, [cart.error, markSignedOut])
 
-  const clearCart = useCallback(() => setItems([]), [])
+  /** Runs a cart call; the server answers with the whole cart, which we store. */
+  const mutation = useMutation({
+    mutationFn: (call) => call(),
+    onMutate: () => setError(null),
+    onSuccess: (data) => queryClient.setQueryData(CART_KEY, data),
+    onError: (err) => {
+      if (err.status === 401) markSignedOut()
+      setError(err.message)
+      queryClient.invalidateQueries({ queryKey: CART_KEY })
+    },
+  })
+  const run = mutation.mutate
+
+  /** Add a product (sign in first if needed). */
+  const addItem = useCallback(
+    (product, quantity = 1) => requireCustomer(() => run(() => addToCart(product.id, quantity))),
+    [requireCustomer, run],
+  )
+
+  /** Set an exact quantity; 0 removes the item. Shown immediately, then confirmed by the server. */
+  const setQuantity = useCallback(
+    (productId, quantity) => {
+      queryClient.setQueryData(CART_KEY, (current) => {
+        if (!current) return current
+        const items = current.items
+          .map((i) => (i.productId === productId ? { ...i, quantity } : i))
+          .filter((i) => i.quantity > 0)
+        return {
+          items,
+          count: items.reduce((s, i) => s + i.quantity, 0),
+          total: items.reduce((s, i) => s + i.price * i.quantity, 0),
+        }
+      })
+      run(() => (quantity < 1 ? removeFromCart(productId) : setCartQuantity(productId, quantity)))
+    },
+    [queryClient, run],
+  )
+
+  const removeItem = useCallback((productId) => setQuantity(productId, 0), [setQuantity])
+
+  /** After placing an order the server empties the cart; mirror that here. */
+  const clearCart = useCallback(() => queryClient.setQueryData(CART_KEY, EMPTY), [queryClient])
+
+  const openCart = useCallback(() => requireCustomer(() => setIsOpen(true)), [requireCustomer])
+  const closeCart = useCallback(() => setIsOpen(false), [])
+
+  const data = isSignedIn ? (cart.data ?? EMPTY) : EMPTY
 
   const value = useMemo(
     () => ({
-      items,
-      count: items.reduce((sum, item) => sum + item.quantity, 0),
-      total: items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+      items: data.items.map(toItem),
+      count: data.count,
+      total: data.total,
+      isLoading: isSignedIn && cart.isLoading,
+      isSaving: mutation.isPending,
+      error,
       addItem,
       setQuantity,
       removeItem,
       clearCart,
-      isOpen,
-      openCart: () => setIsOpen(true),
-      closeCart: () => setIsOpen(false),
+      isOpen: isOpen && isSignedIn,
+      openCart,
+      closeCart,
     }),
-    [items, isOpen, addItem, setQuantity, removeItem, clearCart],
+    [data, isSignedIn, cart.isLoading, mutation.isPending, error, addItem, setQuantity, removeItem, clearCart, isOpen, openCart, closeCart],
   )
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>

@@ -6,17 +6,15 @@
 import { Link } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { useAdminData } from './AdminDataContext'
-import { CATALOG_KEYS, ORDERS_INFO, RESOURCES, SECTIONS, titleOf, toSlug } from './resources'
+import { ORDERS_INFO, RESOURCES, SECTIONS, titleOf, toSlug } from './resources'
 
 export default function AdminDashboard() {
   const { data, catalogStatus } = useAdminData()
 
-  // Row count; catalog tables show "…" while loading and "—" if the backend can't be reached.
+  // Row count: "…" while loading, "—" if the backend can't be reached.
   const countOf = (key) => {
-    if (CATALOG_KEYS.includes(key)) {
-      if (catalogStatus.isLoading) return '…'
-      if (catalogStatus.isError) return '—'
-    }
+    if (catalogStatus.isLoading) return '…'
+    if (catalogStatus.isError) return '—'
     return data[key].length
   }
 

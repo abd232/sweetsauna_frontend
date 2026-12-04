@@ -1,8 +1,8 @@
 /*
  * Header.jsx — the dark bar at the top of every page.
  *
- *   Phone:   [☰]  SWEET SAUNA  [🛒]
- *   Desktop: SWEET SAUNA   الرئيسية  المتجر  الطلبات   [🛒]
+ *   Phone:   [☰]  SWEET SAUNA  [👤][🛒]
+ *   Desktop: SWEET SAUNA   الرئيسية  المتجر  الطلبات   [👤][🛒]
  *
  * It sticks to the top while scrolling.
  */
@@ -11,6 +11,7 @@ import { Link, NavLink } from 'react-router-dom'
 import { Menu, ShoppingBag } from 'lucide-react'
 import { useCart } from '../cart/CartContext'
 import { NAV_LINKS } from '../navLinks'
+import AccountMenu from './AccountMenu'
 import MobileMenu from './MobileMenu'
 import './Header.css'
 
@@ -46,10 +47,13 @@ export default function Header() {
           ))}
         </nav>
 
-        <button type="button" className="icon-btn header-cart" onClick={openCart} aria-label="سلة التسوق">
-          <ShoppingBag size={24} />
-          {count > 0 && <span className="cart-badge">{count > 9 ? '9+' : count}</span>}
-        </button>
+        <div className="header-actions">
+          <AccountMenu />
+          <button type="button" className="icon-btn header-cart" onClick={openCart} aria-label="سلة التسوق">
+            <ShoppingBag size={24} />
+            {count > 0 && <span className="cart-badge">{count > 9 ? '9+' : count}</span>}
+          </button>
+        </div>
       </div>
 
       <MobileMenu isOpen={menuOpen} onClose={closeMenu} />

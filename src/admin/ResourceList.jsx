@@ -15,7 +15,7 @@ import { useAdminData } from './AdminDataContext'
 import CatalogGate from './CatalogGate'
 import ConfirmDialog from './ConfirmDialog'
 import { formatDate } from './orderUtils'
-import { CATALOG_KEYS, RESOURCES, fromSlug } from './resources'
+import { RESOURCES, fromSlug } from './resources'
 
 /** How a cell value is displayed, based on the column's "format". */
 function formatCell(value, format) {
@@ -95,15 +95,28 @@ export default function ResourceList() {
     }
   }
 
-  const unblock = (phoneNumber, name) => {
-    unblockPhone(phoneNumber)
-    setLocalMessage(`${name ? `“${name}” was unblocked. ` : ''}${phoneNumber} can register again.`)
+  const unblock = async (phoneNumber, name) => {
+    setErrorMessage(null)
+    try {
+      await unblockPhone(phoneNumber)
+      setLocalMessage(`${name ? `“${name}” was unblocked. ` : ''}${phoneNumber} can sign in again.`)
+    } catch (error) {
+      setLocalMessage(null)
+      setErrorMessage(`Couldn't unblock ${phoneNumber}: ${error.message}`)
+    }
   }
 
-  const confirmBlock = () => {
-    blockUser(toBlock.id)
-    setLocalMessage(`“${toBlock.name}” was blocked. ${toBlock.phoneNumber} can't register again.`)
+  const confirmBlock = async () => {
+    const user = toBlock
     setToBlock(null)
+    setErrorMessage(null)
+    try {
+      await blockUser(user.id)
+      setLocalMessage(`“${user.name}” was blocked and signed out. ${user.phoneNumber} can't sign in or register.`)
+    } catch (error) {
+      setLocalMessage(null)
+      setErrorMessage(`Couldn't block “${user.name}”: ${error.message}`)
+    }
   }
 
   return (
@@ -132,8 +145,8 @@ export default function ResourceList() {
         </div>
       )}
 
-      {/* Catalog tables come from the backend: show loading / error until they're ready */}
-      <MaybeGate enabled={CATALOG_KEYS.includes(key)}>
+      {/* Tables come from the backend: show loading / error until they're ready */}
+      <CatalogGate>
       <section className="admin-card">
         <div className="admin-toolbar">
           <div className="admin-search">
@@ -232,7 +245,7 @@ export default function ResourceList() {
         )}
       </section>
 
-      </MaybeGate>
+      </CatalogGate>
 
       {resource.blockable && (
         <BlockedPhones list={data.blockedPhoneNumbers} onUnblock={(entry) => unblock(entry.phoneNumber, entry.userName)} />
@@ -241,7 +254,7 @@ export default function ResourceList() {
       {toBlock && (
         <ConfirmDialog
           title="Block this user?"
-          message={`“${toBlock.name}” will be blocked and the phone number ${toBlock.phoneNumber} won't be able to register again. You can unblock them later.`}
+          message={`“${toBlock.name}” will be signed out on all their devices, and ${toBlock.phoneNumber} won't be able to sign in or register. You can unblock them later.`}
           confirmLabel="Block user"
           onConfirm={confirmBlock}
           onCancel={() => setToBlock(null)}
@@ -301,9 +314,4 @@ function BlockedPhones({ list, onUnblock }) {
       )}
     </section>
   )
-}
-
-/** Wraps children in <CatalogGate> only for backend tables. */
-function MaybeGate({ enabled, children }) {
-  return enabled ? <CatalogGate>{children}</CatalogGate> : children
 }

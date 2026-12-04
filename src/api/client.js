@@ -64,6 +64,7 @@ async function toApiError(response, url) {
 
   const error = new ApiError(response.status, message, fieldErrors)
   error.code = body?.code // e.g. "csrf" when the security token was missing/expired
+  error.retryAfterSeconds = body?.retryAfterSeconds // "try again in N seconds" (429)
   return error
 }
 

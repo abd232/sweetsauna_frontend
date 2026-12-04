@@ -94,3 +94,10 @@
     margin-inline: auto;
   }
 }
+
+/* Account + cart buttons together at the end of the bar */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}

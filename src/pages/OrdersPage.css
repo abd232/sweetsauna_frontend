@@ -1,0 +1,103 @@
+.orders-page {
+  padding-top: var(--space-5);
+}
+
+.orders-page h1 {
+  margin-bottom: var(--space-4);
+  font-size: var(--text-2xl);
+  font-weight: 800;
+}
+
+.orders-list {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.order-card {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+
+.order-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.order-card-head div {
+  display: flex;
+  flex-direction: column;
+}
+
+.order-card-head div span {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+/* Status pill — same colors as the admin */
+.order-status {
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-full);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.order-status-pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.order-status-shipping {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.order-status-delivered {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.order-status-cancelled {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.order-items {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-block: 1px dashed var(--color-border);
+  font-size: var(--text-sm);
+}
+
+.order-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.order-qty {
+  color: var(--color-muted);
+}
+
+.order-card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: var(--space-3);
+}
+
+.order-card-foot strong {
+  font-size: var(--text-lg);
+}
+
+@media (min-width: 1024px) {
+  .orders-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

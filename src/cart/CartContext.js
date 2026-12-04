@@ -2,7 +2,7 @@
  * CartContext.js — lets any component read or change the cart.
  *
  * Usage inside a component:
- *   const { items, count, total, addItem, setQuantity, removeItem, openCart } = useCart()
+ *   const { items, count, total, addItem, setQuantity, removeItem, openCart, isSaving, error } = useCart()
  *
  * The data itself is managed by <CartProvider> (CartProvider.jsx).
  */
