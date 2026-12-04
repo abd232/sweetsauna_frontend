@@ -5,7 +5,7 @@
  *           Administrator
  *        ┌──────────────────────┐
  *        │ Admin                │
- *        │ admin@sweetsauna     │
+ *        │ Two-step sign-in on  │
  *        ├──────────────────────┤
  *        │ ↗ View site          │
  *        ├──────────────────────┤
@@ -13,20 +13,25 @@
  *        └──────────────────────┘
  *
  * Closes when you click outside it or press Escape.
- * There's no real login yet: the admin's details are a placeholder and
- * "Log out" just goes back to the shop. Both get wired up when auth is added.
+ * "Log out" ends the session on the server, clears cached admin data and
+ * goes back to the login page.
  */
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, ExternalLink, LogOut, ShieldCheck } from 'lucide-react'
+import { ME_QUERY_KEY, logout, useMe } from '../api/auth'
 
-// Placeholder until auth exists.
-const ADMIN = { name: 'Admin', role: 'Administrator', email: 'admin@sweetsauna' }
+const ROLE = 'Administrator'
 
 export default function AdminUserMenu() {
   const [open, setOpen] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
   const menuRef = useRef(null)
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { data: me } = useMe()
+  const name = me?.userName ?? 'Admin'
 
   // Close on outside click or Escape.
   useEffect(() => {
@@ -45,13 +50,19 @@ export default function AdminUserMenu() {
     }
   }, [open])
 
-  const logOut = () => {
-    setOpen(false)
-    // TODO (auth): call the logout endpoint first.
-    navigate('/')
+  const logOut = async () => {
+    setLoggingOut(true)
+    try {
+      await logout()
+    } finally {
+      // Forget everything this browser loaded as admin, then show the login page.
+      queryClient.removeQueries({ queryKey: ['admin'] })
+      queryClient.setQueryData(ME_QUERY_KEY, { isAuthenticated: false })
+      navigate('/admin/login', { replace: true })
+    }
   }
 
-  const initials = ADMIN.name.slice(0, 2).toUpperCase()
+  const initials = name.slice(0, 2).toUpperCase()
 
   return (
     <div className="admin-user" ref={menuRef}>
@@ -64,8 +75,8 @@ export default function AdminUserMenu() {
       >
         <span className="admin-avatar">{initials}</span>
         <span className="admin-user-text">
-          <strong>{ADMIN.name}</strong>
-          <span>{ADMIN.role}</span>
+          <strong>{name}</strong>
+          <span>{ROLE}</span>
         </span>
         <ChevronDown size={18} className="admin-user-chevron" />
       </button>
@@ -75,10 +86,10 @@ export default function AdminUserMenu() {
           <div className="admin-user-menu-header">
             <span className="admin-avatar admin-avatar-lg">{initials}</span>
             <div>
-              <strong>{ADMIN.name}</strong>
-              <span className="admin-muted">{ADMIN.email}</span>
+              <strong>{name}</strong>
+              <span className="admin-muted">Two-step sign-in on</span>
               <span className="admin-role-badge">
-                <ShieldCheck size={14} /> {ADMIN.role}
+                <ShieldCheck size={14} /> {ROLE}
               </span>
             </div>
           </div>
@@ -87,8 +98,14 @@ export default function AdminUserMenu() {
             <ExternalLink size={18} /> View site
           </Link>
 
-          <button type="button" className="admin-user-item admin-user-logout" role="menuitem" onClick={logOut}>
-            <LogOut size={18} /> Log out
+          <button
+            type="button"
+            className="admin-user-item admin-user-logout"
+            role="menuitem"
+            onClick={logOut}
+            disabled={loggingOut}
+          >
+            <LogOut size={18} /> {loggingOut ? 'Logging out…' : 'Log out'}
           </button>
         </div>
       )}

@@ -1143,3 +1143,201 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* ================================================================== */
+/* Login page (/admin/login)                                          */
+/* ================================================================== */
+.admin.admin-login {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 19px;
+  min-height: 100vh;
+  padding: 40px 20px;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(242, 227, 7, 0.12), transparent 40%),
+    var(--color-dark);
+}
+
+.admin-login-card {
+  width: 100%;
+  max-width: 480px;
+  padding: 36px 40px 40px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.admin-login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.admin-login-brand img {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.admin-login-brand strong {
+  display: block;
+  font-size: 18px;
+}
+
+.admin-login-brand span {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #a16207;
+}
+
+.admin-login-card h1 {
+  font-size: 26px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.admin-login-card > form > .admin-muted,
+.admin-login-card > div > .admin-muted {
+  margin-bottom: 22px;
+}
+
+.admin-login-card .admin-alert {
+  margin-bottom: 16px;
+}
+
+.admin-login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+
+.admin-login-field input {
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  font-size: 17px;
+  font-family: inherit;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.admin-login-field input:focus {
+  outline: none;
+  border-color: var(--color-dark);
+  box-shadow: 0 0 0 3px rgba(242, 227, 7, 0.45);
+}
+
+/* Big, spaced digits for the 6-digit code */
+.admin-code-input {
+  font-size: 26px !important;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+
+.admin-login-submit {
+  justify-content: center;
+  width: 100%;
+  height: 48px;
+  margin-top: 6px;
+  font-size: 17px;
+}
+
+.admin-login-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  font-size: 15px;
+}
+
+.admin-login-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: var(--color-brand-soft);
+  color: #713f12;
+}
+
+.admin-login-icon-green {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.admin-login-loading {
+  display: flex;
+  justify-content: center;
+  padding: 30px;
+}
+
+.admin-login-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #9ca3af;
+  font-size: 14px;
+}
+
+/* 2FA setup */
+.admin-setup-steps {
+  padding-left: 22px;
+  margin-bottom: 12px;
+  line-height: 1.6;
+}
+
+.admin-setup-steps li + li {
+  margin-top: 6px;
+}
+
+.admin-qr {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 236px;
+  margin: 4px 0 8px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.admin-setup-key {
+  margin-bottom: 18px;
+  text-align: center;
+}
+
+.admin-setup-key code,
+.admin-recovery-codes code {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--admin-text);
+}
+
+/* Recovery codes */
+.admin-recovery-codes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px 16px;
+  margin-bottom: 14px;
+  padding: 16px 20px;
+  border: 1px dashed #d1d5db;
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.admin-recovery-confirm {
+  margin: 18px 0 6px;
+}

@@ -1,20 +1,18 @@
 /*
  * App.jsx — the list of pages (routes).
  *   Shop pages  → inside <Layout> (header + footer + cart), Arabic
- *   Admin pages → inside <AdminLayout> (sidebar), English, under /admin
+ *   Admin pages → everything under /admin, see admin/AdminApp.jsx (English, login required)
  */
+import { Suspense, lazy } from 'react'
 import { Route, Routes } from 'react-router-dom'
-import AdminDashboard from './admin/AdminDashboard'
-import AdminLayout from './admin/AdminLayout'
-import OrderDetail from './admin/OrderDetail'
-import OrdersList from './admin/OrdersList'
-import ResourceForm from './admin/ResourceForm'
-import ResourceList from './admin/ResourceList'
 import Layout from './components/Layout'
 import HomePage from './pages/HomePage'
 import NotFoundPage from './pages/NotFoundPage'
 import OrdersPage from './pages/OrdersPage'
 import StorePage from './pages/StorePage'
+
+// Loaded only when someone opens /admin, so shoppers never download the admin code.
+const AdminApp = lazy(() => import('./admin/AdminApp'))
 
 export default function App() {
   return (
@@ -27,16 +25,15 @@ export default function App() {
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 
-      {/* Admin — e.g. /admin/products, /admin/products/new, /admin/products/3 */}
-      <Route path="/admin" element={<AdminLayout />}>
-        <Route index element={<AdminDashboard />} />
-        {/* Orders have their own pages; the fixed path "orders" wins over ":resource" */}
-        <Route path="orders" element={<OrdersList />} />
-        <Route path="orders/:id" element={<OrderDetail />} />
-        <Route path=":resource" element={<ResourceList />} />
-        <Route path=":resource/new" element={<ResourceForm />} />
-        <Route path=":resource/:id" element={<ResourceForm />} />
-      </Route>
+      {/* Admin */}
+      <Route
+        path="/admin/*"
+        element={
+          <Suspense fallback={null}>
+            <AdminApp />
+          </Suspense>
+        }
+      />
     </Routes>
   )
 }

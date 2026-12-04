@@ -2,7 +2,31 @@
  * client.js — small helpers for calling the backend.
  * Paths start with /api; in development Vite forwards them to the ASP.NET backend
  * (see the proxy in vite.config.js).
+ *
+ * Security handled here automatically:
+ *   - CSRF: every POST / PUT / DELETE sends the X-XSRF-TOKEN header (from the XSRF-TOKEN cookie).
+ *   - If an admin call answers 401 (signed out / session expired), an "admin:unauthorized"
+ *     event is fired so the admin portal can go back to its login page.
  */
+
+const UNSAFE = ['POST', 'PUT', 'PATCH', 'DELETE']
+
+function readCookie(name) {
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`))
+  return match ? decodeURIComponent(match[1]) : null
+}
+
+/** Ask the backend for a fresh anti-forgery token (sets the XSRF-TOKEN cookie). */
+export async function refreshCsrf() {
+  await fetch('/api/auth/csrf', { credentials: 'same-origin' })
+}
+
+/** Tell the admin portal its session is gone (see RequireAdmin.jsx). */
+function reportUnauthorized(path, status) {
+  if (status === 401 && path.startsWith('/api/admin')) {
+    window.dispatchEvent(new Event('admin:unauthorized'))
+  }
+}
 
 /**
  * Error thrown when the backend answers with an error status.
@@ -38,7 +62,9 @@ async function toApiError(response, url) {
         ? 'The server had a problem. Check that the backend and database are running.'
         : body?.title ?? `Request failed (${response.status}): ${url}`
 
-  return new ApiError(response.status, message, fieldErrors)
+  const error = new ApiError(response.status, message, fieldErrors)
+  error.code = body?.code // e.g. "csrf" when the security token was missing/expired
+  return error
 }
 
 /**
@@ -62,7 +88,10 @@ export async function apiGet(path, params = {}) {
   const url = query.size ? `${path}?${query}` : path
   const response = await fetch(url)
 
-  if (!response.ok) throw await toApiError(response, url)
+  if (!response.ok) {
+    reportUnauthorized(path, response.status)
+    throw await toApiError(response, url)
+  }
   return response.json()
 }
 
@@ -73,14 +102,32 @@ export async function apiGet(path, params = {}) {
  * @param {object|FormData} [body] a plain object is sent as JSON; FormData as a file upload
  * @returns the JSON response, or null for "204 No Content"
  */
-export async function apiSend(method, path, body) {
+export async function apiSend(method, path, body, { retried = false } = {}) {
   const isForm = body instanceof FormData
+
+  // CSRF token: fetch one first if we don't have it yet.
+  if (UNSAFE.includes(method) && !readCookie('XSRF-TOKEN')) await refreshCsrf()
+
+  const headers = {}
+  if (body && !isForm) headers['Content-Type'] = 'application/json'
+  if (UNSAFE.includes(method)) headers['X-XSRF-TOKEN'] = readCookie('XSRF-TOKEN') ?? ''
+
   const response = await fetch(path, {
     method,
-    headers: body && !isForm ? { 'Content-Type': 'application/json' } : undefined,
+    headers,
+    credentials: 'same-origin',
     body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   })
 
-  if (!response.ok) throw await toApiError(response, path)
+  if (!response.ok) {
+    const error = await toApiError(response, path)
+    // The token can expire or change after signing in/out: get a new one and try once more.
+    if (error.code === 'csrf' && !retried) {
+      await refreshCsrf()
+      return apiSend(method, path, body, { retried: true })
+    }
+    reportUnauthorized(path, response.status)
+    throw error
+  }
   return response.status === 204 ? null : response.json()
 }
