@@ -6,13 +6,18 @@
  * Name, phone, address and prices are the copies saved when the order was placed,
  * so they don't change if the customer edits their details or a product changes later.
  */
+import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Download, Loader2, Printer } from 'lucide-react'
+import OrderProgress from '../components/OrderProgress'
+import Invoice from './Invoice'
+import { downloadInvoicePdf } from './invoicePdf'
 import { formatPrice } from '../utils/format'
 import { useAdminData } from './AdminDataContext'
 import CatalogGate from './CatalogGate'
 import OrderStatusSelect from './OrderStatusSelect'
 import { formatDate } from './orderUtils'
+import { ORDER_STATUSES } from './resources'
 
 export default function OrderDetail() {
   return (
@@ -26,6 +31,21 @@ function OrderDetailPage() {
   const { id } = useParams()
   const { data } = useAdminData()
   const order = data.orders.find((o) => String(o.id) === id)
+  const invoiceRef = useRef(null)
+  const [downloading, setDownloading] = useState(false)
+  const [invoiceError, setInvoiceError] = useState(null)
+
+  const downloadPdf = async () => {
+    setDownloading(true)
+    setInvoiceError(null)
+    try {
+      await downloadInvoicePdf(invoiceRef.current, `invoice-${order.id}.pdf`)
+    } catch (err) {
+      setInvoiceError(err.message || 'Something went wrong.')
+    } finally {
+      setDownloading(false)
+    }
+  }
 
   if (!order) {
     return (
@@ -50,7 +70,23 @@ function OrderDetailPage() {
           <h1>Order #{order.id}</h1>
           <p className="admin-muted">Placed {formatDate(order.createdAt)}</p>
         </div>
+        <div className="admin-invoice-actions">
+          <button type="button" className="admin-btn admin-btn-ghost" onClick={() => window.print()}>
+            <Printer size={18} /> Print invoice
+          </button>
+          <button type="button" className="admin-btn" onClick={downloadPdf} disabled={downloading}>
+            {downloading ? <Loader2 size={18} className="admin-spin" /> : <Download size={18} />}
+            {downloading ? 'Preparing…' : 'Download PDF'}
+          </button>
+          {invoiceError && (
+            <p className="admin-error" role="alert">
+              Couldn't create the PDF: {invoiceError}
+            </p>
+          )}
+        </div>
       </div>
+
+      <Invoice order={order} ref={invoiceRef} />
 
       <div className="admin-order-layout">
         <section className="admin-card">
@@ -105,6 +141,12 @@ function OrderDetailPage() {
         <div>
           <section className="admin-card">
             <h2 className="admin-card-title">Status</h2>
+            <div className="admin-detail-progress">
+              <OrderProgress
+                status={order.status}
+                label={ORDER_STATUSES.find((s) => s.value === order.status)?.label ?? order.status}
+              />
+            </div>
             <OrderStatusSelect order={order} />
             <p className="admin-help">Saved immediately. The customer sees it on their orders page.</p>
           </section>

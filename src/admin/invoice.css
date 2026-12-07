@@ -1,0 +1,246 @@
+/*
+ * invoice.css — the A4 invoice (see Invoice.jsx).
+ * On screen it's invisible (the PDF download makes it visible only in its own copy);
+ * when printing, it's the only thing on the page.
+ */
+
+/* Invisible on screen, but still laid out so the PDF picture can be taken. */
+.invoice-stage {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.invoice {
+  /* A4 at 96 dpi: 210mm ≈ 794px wide, 297mm ≈ 1123px tall */
+  width: 794px;
+  min-height: 1123px;
+  padding: 56px 60px;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #111827;
+  font-family: 'Cairo', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: start;
+}
+
+/* English under each Arabic label */
+.inv-ar {
+  display: block;
+}
+
+.inv-en {
+  display: block;
+  font-size: 0.78em;
+  font-weight: 500;
+  color: #6b7280;
+}
+
+/* ---------- Header ---------- */
+.inv-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-bottom: 24px;
+  border-bottom: 4px solid #f2e307; /* Sweet Sauna yellow */
+}
+
+.inv-shop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.inv-logo {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+.inv-shop-name {
+  display: block;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.inv-title {
+  text-align: end;
+}
+
+.inv-title h1 {
+  margin: 0 0 10px;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.inv-title h1 span {
+  display: block;
+  font-size: 13px;
+  letter-spacing: 4px;
+  color: #6b7280;
+}
+
+.inv-meta {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 6px 18px;
+  margin: 0;
+}
+
+.inv-meta dt {
+  text-align: start;
+  font-weight: 600;
+}
+
+.inv-meta dd {
+  margin: 0;
+  font-weight: 700;
+  align-self: center;
+}
+
+/* ---------- Customer ---------- */
+.inv-customer {
+  margin: 28px 0;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: #f7f7f8;
+}
+
+.inv-customer h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #374151;
+}
+
+.inv-customer p {
+  margin: 0;
+}
+
+.inv-customer-name {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.inv-phone {
+  text-align: end; /* in RTL, keeps the number lined up with the other lines */
+}
+
+/* ---------- Items ---------- */
+.inv-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.inv-table th {
+  padding: 10px 12px;
+  background: #111827;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: start;
+  vertical-align: bottom;
+}
+
+.inv-table th .inv-en {
+  color: #d1d5db;
+}
+
+.inv-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  vertical-align: top;
+}
+
+.inv-table tbody tr:nth-child(even) td {
+  background: #fafafa;
+}
+
+.inv-table .num {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.inv-num-col {
+  width: 36px;
+  color: #6b7280;
+}
+
+.inv-product {
+  display: block;
+  font-weight: 600;
+}
+
+/* ---------- Totals ---------- */
+.inv-totals {
+  width: 300px;
+  margin-top: 18px;
+  margin-inline-start: auto; /* pushed to the left side in RTL, under the amounts */
+}
+
+.inv-totals-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+}
+
+.inv-grand {
+  margin-top: 4px;
+  border-radius: 10px;
+  background: #f2e307;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.inv-grand .inv-en {
+  color: #374151;
+}
+
+.inv-note {
+  margin: 8px 12px 0;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+/* ---------- Footer ---------- */
+.inv-footer {
+  margin-top: auto; /* stick to the bottom of the A4 page */
+  padding-top: 20px;
+  border-top: 1px solid #e5e7eb;
+  text-align: center;
+  font-size: 15px;
+}
+
+/* ---------- Printing: only the invoice ---------- */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  /* The invoice is placed directly in <body> (a React portal). When it's there, print only it,
+     so the admin page behind it doesn't add blank pages. Other pages print normally. */
+  body:has(> .invoice-stage) > :not(.invoice-stage) {
+    display: none !important;
+  }
+
+  .invoice-stage {
+    position: static;
+    z-index: auto;
+    opacity: 1;
+  }
+
+  .invoice {
+    /* Keep colored backgrounds (yellow total, dark table header) when printing */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

@@ -1,5 +1,12 @@
+/*
+ * OrdersPage.css — "طلباتي".
+ * Mobile-first: on phones each order is a small card (the table rows are stacked);
+ * from 640px up it's a real table like the admin's.
+ */
+
 .orders-page {
   padding-top: var(--space-5);
+  padding-bottom: var(--space-8);
 }
 
 .orders-page h1 {
@@ -8,70 +15,209 @@
   font-weight: 800;
 }
 
-.orders-list {
-  display: grid;
-  gap: var(--space-4);
+/* ---------- Status tabs ---------- */
+.orders-tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  overflow-x: auto; /* small phones: swipe sideways */
+  scrollbar-width: none;
 }
 
-.order-card {
-  padding: var(--space-4);
+.orders-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: -1px;
+  border-bottom: 3px solid transparent;
+  font-weight: 700;
+  color: var(--color-muted);
+  white-space: nowrap;
+  transition: color var(--transition), border-color var(--transition);
+}
+
+.orders-tab:hover {
+  color: var(--color-text);
+}
+
+.orders-tab.active {
+  color: var(--color-text);
+  border-bottom-color: var(--color-brand);
+}
+
+.orders-tab span {
+  min-width: 1.6em;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+.orders-tab.active span {
+  background: var(--color-brand);
+  color: var(--color-dark);
+}
+
+/* ---------- Search + sort ---------- */
+.orders-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.orders-search {
+  display: flex;
+  flex: 1 1 240px;
+  align-items: center;
+  gap: var(--space-2);
+  height: 46px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-muted);
+  transition: border-color var(--transition);
+}
+
+.orders-search:focus-within {
+  border-color: var(--color-dark);
+}
+
+.orders-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  font: inherit;
+  color: var(--color-text);
+}
+
+.orders-sort {
+  height: 46px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  font: inherit;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.orders-sort:focus {
+  outline: none;
+  border-color: var(--color-dark);
+}
+
+.orders-empty {
+  padding: var(--space-8) 0;
+  text-align: center;
+  color: var(--color-muted);
+}
+
+/* ---------- Table: phone layout (stacked cards) ---------- */
+.orders-table,
+.orders-table thead,
+.orders-group,
+.orders-table td {
+  display: block;
+}
+
+.orders-table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.orders-group {
+  margin-bottom: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-bg);
+  overflow: hidden;
 }
 
-.order-card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
+.orders-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'id       total'
+    'date     count'
+    'progress progress'
+    'toggle   toggle';
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-4);
+  cursor: pointer;
 }
 
-.order-card-head div {
-  display: flex;
-  flex-direction: column;
+.orders-id {
+  grid-area: id;
 }
 
-.order-card-head div span {
+.orders-total {
+  grid-area: total;
+  font-size: var(--text-lg);
+}
+
+.orders-date {
+  grid-area: date;
   font-size: var(--text-sm);
   color: var(--color-muted);
 }
 
-/* Status pill — same colors as the admin */
-.order-status {
-  padding: 2px var(--space-3);
-  border-radius: var(--radius-full);
+.orders-count {
+  grid-area: count;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.orders-progress {
+  grid-area: progress;
+  padding-top: var(--space-2);
+}
+
+.orders-toggle {
+  grid-area: toggle;
+}
+
+.orders-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 40px; /* easy to tap */
   font-size: var(--text-sm);
   font-weight: 700;
-  white-space: nowrap;
+  color: var(--color-muted);
 }
 
-.order-status-pending {
-  background: #fef3c7;
-  color: #92400e;
+.orders-toggle button:hover {
+  color: var(--color-text);
 }
 
-.order-status-shipping {
-  background: #dbeafe;
-  color: #1e40af;
+.orders-toggle svg {
+  transition: transform var(--transition);
 }
 
-.order-status-delivered {
-  background: #dcfce7;
-  color: #166534;
+.orders-group.open .orders-toggle svg {
+  transform: rotate(180deg);
 }
 
-.order-status-cancelled {
-  background: #fee2e2;
-  color: #991b1b;
+/* The items of an opened order */
+.orders-items-row td {
+  padding: 0 var(--space-4) var(--space-4);
 }
 
 .order-items {
   display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) 0;
-  border-block: 1px dashed var(--color-border);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
   font-size: var(--text-sm);
 }
 
@@ -85,19 +231,94 @@
   color: var(--color-muted);
 }
 
-.order-card-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding-top: var(--space-3);
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-.order-card-foot strong {
-  font-size: var(--text-lg);
-}
+/* ---------- Tablet and up: a real table ---------- */
+@media (min-width: 640px) {
+  .orders-table {
+    display: table;
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
 
-@media (min-width: 1024px) {
-  .orders-list {
-    grid-template-columns: repeat(2, 1fr);
+  .orders-table thead {
+    position: static;
+    display: table-header-group;
+    width: auto;
+    height: auto;
+    clip: auto;
+    background: var(--color-surface);
+  }
+
+  .orders-table th {
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--color-muted);
+    text-align: start;
+    white-space: nowrap;
+  }
+
+  .orders-table td {
+    display: table-cell;
+    padding: var(--space-3) var(--space-4);
+    vertical-align: middle;
+  }
+
+  .orders-table .num {
+    text-align: end;
+  }
+
+  .orders-group {
+    display: table-row-group;
+    margin: 0;
+    border: none;
+    border-top: 1px solid var(--color-border);
+    border-radius: 0;
+  }
+
+  .orders-row {
+    display: table-row;
+    transition: background-color var(--transition);
+  }
+
+  .orders-row:hover,
+  .orders-group.open .orders-row {
+    background: var(--color-brand-soft);
+  }
+
+  .orders-total {
+    font-size: var(--text-base);
+  }
+
+  .orders-date,
+  .orders-count {
+    white-space: nowrap;
+  }
+
+  .orders-progress {
+    width: 30%;
+  }
+
+  .orders-toggle {
+    text-align: end;
+  }
+
+  .orders-items-row {
+    display: table-row;
+  }
+
+  .orders-items-row td {
+    padding-top: 0;
   }
 }

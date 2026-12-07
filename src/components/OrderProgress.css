@@ -1,0 +1,76 @@
+/* OrderProgress.css — the status bar shared by the admin and the shop. */
+
+.order-progress {
+  /* Each status sets these two colors (below). */
+  --progress-color: #9ca3af;
+  --progress-text: #374151;
+
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 140px;
+}
+
+.order-progress-bar {
+  display: flex;
+  gap: 4px;
+}
+
+.order-progress-step {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  transition: background-color 300ms ease;
+}
+
+.order-progress-step.filled {
+  background: var(--progress-color);
+}
+
+.order-progress-step.current {
+  animation: order-progress-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes order-progress-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .order-progress-step.current {
+    animation: none;
+  }
+}
+
+.order-progress-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.85em;
+  font-weight: 700;
+  color: var(--progress-text);
+  white-space: nowrap;
+}
+
+/* Status colors: same family as the admin's status dropdown */
+.order-progress-pending {
+  --progress-color: #f59e0b;
+  --progress-text: #92400e;
+}
+
+.order-progress-shipping {
+  --progress-color: #3b82f6;
+  --progress-text: #1e40af;
+}
+
+.order-progress-delivered {
+  --progress-color: #16a34a;
+  --progress-text: #166534;
+}
+
+.order-progress-cancelled {
+  --progress-color: #dc2626;
+  --progress-text: #991b1b;
+}

@@ -1,17 +1,28 @@
 /*
- * OrdersList.jsx — /admin/orders : every order, newest first.
- * Filter by status with the tabs; change an order's status with its dropdown.
+ * OrdersList.jsx — /admin/orders : every order.
+ * Filter by status with the tabs, search by order number / customer / phone, and sort.
+ * Each row shows a progress bar of the status; change the status with its dropdown.
  * Orders are created by shoppers, so there's no "Add order".
  */
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Eye } from 'lucide-react'
+import { Eye, Search } from 'lucide-react'
+import OrderProgress from '../components/OrderProgress'
 import { formatPrice } from '../utils/format'
+import { countByStatus, filterOrders, itemCount } from '../utils/orders'
 import { useAdminData } from './AdminDataContext'
 import CatalogGate from './CatalogGate'
 import OrderStatusSelect from './OrderStatusSelect'
 import { formatDate } from './orderUtils'
 import { ORDERS_INFO, ORDER_STATUSES } from './resources'
+
+const STATUS_LABEL = Object.fromEntries(ORDER_STATUSES.map((s) => [s.value, s.label]))
+
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Newest first' },
+  { value: 'oldest', label: 'Oldest first' },
+  { value: 'total', label: 'Highest total' },
+]
 
 export default function OrdersList() {
   return (
@@ -23,13 +34,16 @@ export default function OrdersList() {
 
 function OrdersListPage() {
   const { data } = useAdminData()
-  const [statusFilter, setStatusFilter] = useState('') // '' = all
+  const [status, setStatus] = useState('') // '' = all
+  const [search, setSearch] = useState('')
+  const [sort, setSort] = useState('newest')
 
-  const orders = data.orders
-    .filter((order) => !statusFilter || order.status === statusFilter)
-    .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))
-
-  const countFor = (status) => data.orders.filter((order) => order.status === status).length
+  const orders = filterOrders(
+    data.orders,
+    { status, search, sort },
+    (order) => `${order.id} ${order.customerName} ${order.phoneNumber}`,
+  )
+  const counts = countByStatus(data.orders)
 
   return (
     <>
@@ -45,26 +59,56 @@ function OrdersListPage() {
         <div className="admin-tabs">
           <button
             type="button"
-            className={!statusFilter ? 'admin-tab active' : 'admin-tab'}
-            onClick={() => setStatusFilter('')}
+            className={!status ? 'admin-tab active' : 'admin-tab'}
+            onClick={() => setStatus('')}
           >
             All <span>{data.orders.length}</span>
           </button>
-          {ORDER_STATUSES.map((status) => (
+          {ORDER_STATUSES.map((s) => (
             <button
-              key={status.value}
+              key={s.value}
               type="button"
-              className={statusFilter === status.value ? 'admin-tab active' : 'admin-tab'}
-              onClick={() => setStatusFilter(status.value)}
+              className={status === s.value ? 'admin-tab active' : 'admin-tab'}
+              onClick={() => setStatus(s.value)}
             >
-              {status.label} <span>{countFor(status.value)}</span>
+              {s.label} <span>{counts[s.value] ?? 0}</span>
             </button>
           ))}
         </div>
 
+        {/* Search + sort */}
+        <div className="admin-toolbar">
+          <div className="admin-search">
+            <Search size={19} />
+            <input
+              type="search"
+              placeholder="Search order #, customer or phone..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="admin-toolbar-end">
+            <span className="admin-muted">
+              {orders.length} {orders.length === 1 ? 'order' : 'orders'}
+            </span>
+            <select
+              className="admin-sort"
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              aria-label="Sort orders"
+            >
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
         {orders.length === 0 ? (
           <div className="admin-empty">
-            <p>No orders here.</p>
+            <p>{search.trim() ? 'No orders match your search.' : 'No orders here.'}</p>
           </div>
         ) : (
           <table className="admin-table">
@@ -75,7 +119,8 @@ function OrdersListPage() {
                 <th>Date</th>
                 <th className="num">Items</th>
                 <th className="num">Total</th>
-                <th>Status</th>
+                <th>Progress</th>
+                <th>Change status</th>
                 <th className="actions-head">Actions</th>
               </tr>
             </thead>
@@ -92,9 +137,12 @@ function OrdersListPage() {
                     <div className="admin-muted admin-small">{order.phoneNumber}</div>
                   </td>
                   <td className="admin-muted">{formatDate(order.createdAt)}</td>
-                  <td className="num">{order.items.reduce((sum, item) => sum + item.quantity, 0)}</td>
+                  <td className="num">{itemCount(order)}</td>
                   <td className="num">
                     <strong>{formatPrice(order.total)}</strong>
+                  </td>
+                  <td>
+                    <OrderProgress status={order.status} label={STATUS_LABEL[order.status] ?? order.status} />
                   </td>
                   <td>
                     <OrderStatusSelect order={order} />
