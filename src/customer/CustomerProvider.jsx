@@ -7,6 +7,7 @@
  */
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import toast from 'react-hot-toast'
 import { CART_KEY, CUSTOMER_ME_KEY, MY_ORDERS_KEY, getCustomerMe, signOutCustomer } from '../api/customer'
 import { CustomerContext } from './CustomerContext'
 import SignInModal from './SignInModal'
@@ -35,6 +36,7 @@ export default function CustomerProvider({ children }) {
     (customer) => {
       if (customer) queryClient.setQueryData(CUSTOMER_ME_KEY, customer)
       else queryClient.invalidateQueries({ queryKey: CUSTOMER_ME_KEY })
+      toast.success(customer?.name ? `أهلاً، ${customer.name}` : 'تم تسجيل الدخول')
       queryClient.invalidateQueries({ queryKey: CART_KEY })
       queryClient.invalidateQueries({ queryKey: MY_ORDERS_KEY })
       setModalOpen(false)
@@ -58,6 +60,7 @@ export default function CustomerProvider({ children }) {
       queryClient.setQueryData(CUSTOMER_ME_KEY, { isSignedIn: false })
       queryClient.removeQueries({ queryKey: CART_KEY })
       queryClient.removeQueries({ queryKey: MY_ORDERS_KEY })
+      toast.success('تم تسجيل الخروج')
     }
   }, [queryClient])
 

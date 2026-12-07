@@ -12,6 +12,7 @@ import { ArrowLeft, Download, Loader2, Printer } from 'lucide-react'
 import OrderProgress from '../components/OrderProgress'
 import Invoice from './Invoice'
 import { downloadInvoicePdf } from './invoicePdf'
+import { toastAction } from '../utils/toastAction'
 import { formatPrice } from '../utils/format'
 import { useAdminData } from './AdminDataContext'
 import CatalogGate from './CatalogGate'
@@ -33,18 +34,15 @@ function OrderDetailPage() {
   const order = data.orders.find((o) => String(o.id) === id)
   const invoiceRef = useRef(null)
   const [downloading, setDownloading] = useState(false)
-  const [invoiceError, setInvoiceError] = useState(null)
 
   const downloadPdf = async () => {
     setDownloading(true)
-    setInvoiceError(null)
-    try {
-      await downloadInvoicePdf(invoiceRef.current, `invoice-${order.id}.pdf`)
-    } catch (err) {
-      setInvoiceError(err.message || 'Something went wrong.')
-    } finally {
-      setDownloading(false)
-    }
+    await toastAction(downloadInvoicePdf(invoiceRef.current, `invoice-${order.id}.pdf`), {
+      loading: 'Preparing the invoice PDF…',
+      success: `invoice-${order.id}.pdf downloaded.`,
+      error: (err) => `Couldn't create the PDF: ${err.message || 'something went wrong.'}`,
+    })
+    setDownloading(false)
   }
 
   if (!order) {
@@ -78,11 +76,6 @@ function OrderDetailPage() {
             {downloading ? <Loader2 size={18} className="admin-spin" /> : <Download size={18} />}
             {downloading ? 'Preparing…' : 'Download PDF'}
           </button>
-          {invoiceError && (
-            <p className="admin-error" role="alert">
-              Couldn't create the PDF: {invoiceError}
-            </p>
-          )}
         </div>
       </div>
 

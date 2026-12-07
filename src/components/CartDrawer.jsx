@@ -8,6 +8,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
+import toast from 'react-hot-toast'
 import { CircleCheck, Loader2, MapPin, ShoppingBag, X } from 'lucide-react'
 import { MY_ORDERS_KEY, placeOrder } from '../api/customer'
 import { useCart } from '../cart/CartContext'
@@ -19,16 +20,14 @@ import './Drawer.css'
 import './CartDrawer.css'
 
 export default function CartDrawer() {
-  const { items, count, total, setQuantity, isOpen, closeCart, clearCart, isLoading, isSaving, error } = useCart()
+  const { items, count, total, setQuantity, isOpen, closeCart, clearCart, isLoading, isSaving } = useCart()
   const { customer } = useCustomer()
   const queryClient = useQueryClient()
   const [placing, setPlacing] = useState(false)
-  const [orderError, setOrderError] = useState(null)
   const [placedOrder, setPlacedOrder] = useState(null) // the order just placed → success screen
 
   const close = () => {
     setPlacedOrder(null)
-    setOrderError(null)
     closeCart()
   }
   useOverlay(isOpen, close)
@@ -37,14 +36,14 @@ export default function CartDrawer() {
 
   const confirmOrder = async () => {
     setPlacing(true)
-    setOrderError(null)
     try {
       const order = await placeOrder()
       clearCart()
       queryClient.invalidateQueries({ queryKey: MY_ORDERS_KEY })
       setPlacedOrder(order)
+      toast.success(`تم تأكيد طلبك #${order.id}`)
     } catch (err) {
-      setOrderError(err.message)
+      toast.error(err.message)
     } finally {
       setPlacing(false)
     }
@@ -135,8 +134,6 @@ export default function CartDrawer() {
                 <span>الإجمالي</span>
                 <strong>{formatPrice(total)}</strong>
               </div>
-
-              {(orderError || error) && <p className="cart-error">{orderError || error}</p>}
 
               <button
                 type="button"

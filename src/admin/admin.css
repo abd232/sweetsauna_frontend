@@ -297,11 +297,6 @@
   gap: 10px;
 }
 
-.admin-invoice-actions .admin-error {
-  flex-basis: 100%;
-  margin: 0;
-  text-align: end;
-}
 
 .admin-detail-progress {
   margin-bottom: 14px;
@@ -610,18 +605,6 @@
 }
 
 /* Green "saved / deleted" message above the table */
-.admin-flash {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 19px;
-  margin-bottom: 19px;
-  border: 1px solid #86efac;
-  border-radius: 12px;
-  background: #f0fdf4;
-  color: #166534;
-  font-weight: 600;
-}
 
 /* "Are you sure?" dialog */
 .admin-dialog {
@@ -1397,8 +1380,3 @@
   flex-wrap: wrap;
 }
 
-.admin-status-error {
-  color: var(--color-danger);
-  font-size: 13px;
-  font-weight: 600;
-}

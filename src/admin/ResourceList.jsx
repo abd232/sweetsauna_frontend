@@ -8,8 +8,9 @@
  * The columns come from resources.js; the rows from useAdminData().
  */
 import { useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
-import { AlertCircle, Ban, CheckCircle2, Pencil, Plus, Search, ShieldCheck, Trash2 } from 'lucide-react'
+import { Link, useParams } from 'react-router-dom'
+import { toastAction } from '../utils/toastAction'
+import { Ban, Pencil, Plus, Search, ShieldCheck, Trash2 } from 'lucide-react'
 import { formatPrice } from '../utils/format'
 import { useAdminData } from './AdminDataContext'
 import CatalogGate from './CatalogGate'
@@ -38,23 +39,18 @@ function formatCell(value, format) {
 
 export default function ResourceList() {
   const { resource: slug } = useParams()
-  const location = useLocation()
   const key = fromSlug(slug)
   const resource = RESOURCES[key]
   const { data, deleteRow, blockUser, unblockPhone } = useAdminData()
   const [search, setSearch] = useState('')
   const [toDelete, setToDelete] = useState(null) // the row waiting for "are you sure?"
   const [toBlock, setToBlock] = useState(null) // the user waiting for "are you sure?"
-  const [localMessage, setLocalMessage] = useState(null) // e.g. 'X was deleted' or 'X was blocked'
-  const [errorMessage, setErrorMessage] = useState(null) // e.g. delete failed
 
-  // Clear the search box and messages when switching to another table in the sidebar.
+  // Clear the search box when switching to another table in the sidebar.
   const [currentSlug, setCurrentSlug] = useState(slug)
   if (slug !== currentSlug) {
     setCurrentSlug(slug)
     setSearch('')
-    setLocalMessage(null)
-    setErrorMessage(null)
   }
 
   if (!resource) {
@@ -79,44 +75,33 @@ export default function ResourceList() {
       resource.columns.some((column) => typeof row[column.name] === 'string' && row[column.name].toLowerCase().includes(query)),
   )
 
-  // Message passed from the form after saving (see ResourceForm.jsx), or after deleting here.
-  const message = localMessage ?? location.state?.flash
-
-  const confirmDelete = async () => {
+  // Each action shows a toast: "Deleting…" → "Deleted" (or the error).
+  const confirmDelete = () => {
     const row = toDelete
     setToDelete(null)
-    setErrorMessage(null)
-    try {
-      await deleteRow(key, row.id)
-      setLocalMessage(`“${row.name}” was deleted.`)
-    } catch (error) {
-      setLocalMessage(null)
-      setErrorMessage(`Couldn't delete “${row.name}”: ${error.message}`)
-    }
+    toastAction(deleteRow(key, row.id), {
+      loading: `Deleting “${row.name}”…`,
+      success: `“${row.name}” was deleted.`,
+      error: (error) => `Couldn't delete “${row.name}”: ${error.message}`,
+    })
   }
 
-  const unblock = async (phoneNumber, name) => {
-    setErrorMessage(null)
-    try {
-      await unblockPhone(phoneNumber)
-      setLocalMessage(`${name ? `“${name}” was unblocked. ` : ''}${phoneNumber} can sign in again.`)
-    } catch (error) {
-      setLocalMessage(null)
-      setErrorMessage(`Couldn't unblock ${phoneNumber}: ${error.message}`)
-    }
+  const unblock = (phoneNumber, name) => {
+    toastAction(unblockPhone(phoneNumber), {
+      loading: `Unblocking ${phoneNumber}…`,
+      success: `${name ? `“${name}” was unblocked. ` : ''}${phoneNumber} can sign in again.`,
+      error: (error) => `Couldn't unblock ${phoneNumber}: ${error.message}`,
+    })
   }
 
-  const confirmBlock = async () => {
+  const confirmBlock = () => {
     const user = toBlock
     setToBlock(null)
-    setErrorMessage(null)
-    try {
-      await blockUser(user.id)
-      setLocalMessage(`“${user.name}” was blocked and signed out. ${user.phoneNumber} can't sign in or register.`)
-    } catch (error) {
-      setLocalMessage(null)
-      setErrorMessage(`Couldn't block “${user.name}”: ${error.message}`)
-    }
+    toastAction(blockUser(user.id), {
+      loading: `Blocking “${user.name}”…`,
+      success: `“${user.name}” was blocked and signed out. ${user.phoneNumber} can't sign in or register.`,
+      error: (error) => `Couldn't block “${user.name}”: ${error.message}`,
+    })
   }
 
   return (
@@ -133,17 +118,6 @@ export default function ResourceList() {
         )}
       </div>
 
-      {errorMessage && (
-        <div className="admin-alert" role="alert">
-          <AlertCircle size={19} /> {errorMessage}
-        </div>
-      )}
-
-      {message && !errorMessage && (
-        <div className="admin-flash">
-          <CheckCircle2 size={19} /> {message}
-        </div>
-      )}
 
       {/* Tables come from the backend: show loading / error until they're ready */}
       <CatalogGate>

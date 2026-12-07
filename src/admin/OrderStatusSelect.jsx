@@ -5,24 +5,23 @@
  */
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
+import { toastAction } from '../utils/toastAction'
 import { useAdminData } from './AdminDataContext'
 import { ORDER_STATUSES } from './resources'
 
 export default function OrderStatusSelect({ order }) {
   const { setOrderStatus } = useAdminData()
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState(null)
 
   const change = async (status) => {
+    const label = ORDER_STATUSES.find((s) => s.value === status)?.label ?? status
     setSaving(true)
-    setError(null)
-    try {
-      await setOrderStatus(order.id, status)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setSaving(false)
-    }
+    await toastAction(setOrderStatus(order.id, status), {
+      loading: `Updating order #${order.id}…`,
+      success: `Order #${order.id} → ${label}`,
+      error: (err) => `Couldn't change order #${order.id}: ${err.message}`,
+    })
+    setSaving(false)
   }
 
   return (
@@ -41,11 +40,6 @@ export default function OrderStatusSelect({ order }) {
         ))}
       </select>
       {saving && <Loader2 size={16} className="admin-spin" />}
-      {error && (
-        <span className="admin-status-error" role="alert">
-          Couldn't save: {error}
-        </span>
-      )}
     </span>
   )
 }

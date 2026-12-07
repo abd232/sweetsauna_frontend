@@ -11,8 +11,10 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import toast from 'react-hot-toast'
 import { CART_KEY, addToCart, getCart, removeFromCart, setCartQuantity } from '../api/customer'
 import { useCustomer } from '../customer/CustomerContext'
+import { displayName } from '../utils/format'
 import { CartContext } from './CartContext'
 
 const EMPTY = { items: [], count: 0, total: 0 }
@@ -32,7 +34,6 @@ export default function CartProvider({ children }) {
   const queryClient = useQueryClient()
   const { isSignedIn, requireCustomer, markSignedOut } = useCustomer()
   const [isOpen, setIsOpen] = useState(false)
-  const [error, setError] = useState(null)
 
   // The cart used to live in the browser; it's on the server now. Clear the old copy once.
   useEffect(() => {
@@ -51,28 +52,34 @@ export default function CartProvider({ children }) {
     if (cart.error?.status === 401) markSignedOut()
   }, [cart.error, markSignedOut])
 
-  /** Runs a cart call; the server answers with the whole cart, which we store. */
+  /** Runs a cart call; the server answers with the whole cart, which we store. Errors show as a toast. */
   const mutation = useMutation({
     mutationFn: (call) => call(),
-    onMutate: () => setError(null),
     onSuccess: (data) => queryClient.setQueryData(CART_KEY, data),
     onError: (err) => {
       if (err.status === 401) markSignedOut()
-      setError(err.message)
+      toast.error(err.message, { id: 'cart-error' }) // same id: a burst of errors shows one toast
       queryClient.invalidateQueries({ queryKey: CART_KEY })
     },
   })
   const run = mutation.mutate
 
-  /** Add a product (sign in first if needed). */
+  /** Add a product (sign in first if needed). The card's +/− buttons use setQuantity, so this is the first add. */
   const addItem = useCallback(
-    (product, quantity = 1) => requireCustomer(() => run(() => addToCart(product.id, quantity))),
+    (product, quantity = 1) =>
+      requireCustomer(() =>
+        run(() => addToCart(product.id, quantity), {
+          onSuccess: () => toast.success(`تمت إضافة «${displayName(product)}» إلى السلة`, { id: `cart-add-${product.id}` }),
+        }),
+      ),
     [requireCustomer, run],
   )
 
   /** Set an exact quantity; 0 removes the item. Shown immediately, then confirmed by the server. */
   const setQuantity = useCallback(
     (productId, quantity) => {
+      const line = queryClient.getQueryData(CART_KEY)?.items.find((i) => i.productId === productId)
+      const name = line ? `«${displayName(line)}» ` : ''
       queryClient.setQueryData(CART_KEY, (current) => {
         if (!current) return current
         const items = current.items
@@ -84,7 +91,13 @@ export default function CartProvider({ children }) {
           total: items.reduce((s, i) => s + i.price * i.quantity, 0),
         }
       })
-      run(() => (quantity < 1 ? removeFromCart(productId) : setCartQuantity(productId, quantity)))
+      run(() => (quantity < 1 ? removeFromCart(productId) : setCartQuantity(productId, quantity)), {
+        // Same id per product: clicking + several times updates one toast instead of stacking many.
+        onSuccess: () =>
+          quantity < 1
+            ? toast.success(`تم حذف ${name}من السلة`, { id: `cart-qty-${productId}` })
+            : toast.success(`تم تعديل كمية ${name}إلى ${quantity}`, { id: `cart-qty-${productId}` }),
+      })
     },
     [queryClient, run],
   )
@@ -106,7 +119,6 @@ export default function CartProvider({ children }) {
       total: data.total,
       isLoading: isSignedIn && cart.isLoading,
       isSaving: mutation.isPending,
-      error,
       addItem,
       setQuantity,
       removeItem,
@@ -115,7 +127,7 @@ export default function CartProvider({ children }) {
       openCart,
       closeCart,
     }),
-    [data, isSignedIn, cart.isLoading, mutation.isPending, error, addItem, setQuantity, removeItem, clearCart, isOpen, openCart, closeCart],
+    [data, isSignedIn, cart.isLoading, mutation.isPending, addItem, setQuantity, removeItem, clearCart, isOpen, openCart, closeCart],
   )
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>

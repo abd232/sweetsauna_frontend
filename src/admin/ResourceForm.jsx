@@ -10,6 +10,8 @@
  */
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import toast from 'react-hot-toast'
+import { toastAction } from '../utils/toastAction'
 import { AlertCircle, ArrowLeft, ImagePlus, Search, Trash2, X } from 'lucide-react'
 import { useAdminData } from './AdminDataContext'
 import CatalogGate from './CatalogGate'
@@ -159,20 +161,26 @@ function FormBody({ resourceKey, resource, row }) {
     // 2) Save to the backend.
     const payload = { id: row?.id, ...toRow(resource.fields, values) }
     setBusy(true)
+    const saving = toast.loading(`Saving “${payload.name}”…`)
     try {
       await saveRow(resourceKey, payload, values.image)
-      navigate(listPath, { state: { flash: `“${payload.name}” was ${row ? 'updated' : 'added'}.` } })
+      toast.success(`“${payload.name}” was ${row ? 'updated' : 'added'}.`, { id: saving })
+      navigate(listPath)
     } catch (error) {
       setBusy(false)
       setErrors(error.fieldErrors ?? {})
       if (error.savedRow) {
-        // The product was saved but the image upload failed.
+        // The product was saved but the image upload failed: keep a box on the page so it isn't missed.
+        toast.error('Saved, but the image upload failed.', { id: saving })
         const message = `The ${resource.singular} was saved, but the image wasn't: ${error.fieldErrors?.image ?? error.message}`
         if (row) setFormError(message)
         // A new product now exists: continue on its edit page so saving again doesn't create a duplicate.
         else navigate(`${listPath}/${error.savedRow.id}`, { replace: true, state: { formError: message } })
-      } else if (!error.fieldErrors || Object.keys(error.fieldErrors).length === 0) {
-        setFormError(error.message)
+      } else if (error.fieldErrors && Object.keys(error.fieldErrors).length > 0) {
+        // The messages are shown under each field.
+        toast.error('Please fix the highlighted fields.', { id: saving })
+      } else {
+        toast.error(`Couldn't save: ${error.message}`, { id: saving })
       }
     }
   }
@@ -180,13 +188,13 @@ function FormBody({ resourceKey, resource, row }) {
   const onDelete = async () => {
     setConfirmingDelete(false)
     setBusy(true)
-    try {
-      await deleteRow(resourceKey, row.id)
-      navigate(listPath, { state: { flash: `“${row.name}” was deleted.` } })
-    } catch (error) {
-      setBusy(false)
-      setFormError(`Couldn't delete: ${error.message}`)
-    }
+    const deleted = await toastAction(deleteRow(resourceKey, row.id), {
+      loading: `Deleting “${row.name}”…`,
+      success: `“${row.name}” was deleted.`,
+      error: (error) => `Couldn't delete “${row.name}”: ${error.message}`,
+    })
+    if (deleted) navigate(listPath)
+    else setBusy(false)
   }
 
   return (
