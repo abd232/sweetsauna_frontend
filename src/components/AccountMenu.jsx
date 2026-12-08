@@ -1,7 +1,7 @@
 /*
  * AccountMenu.jsx — the 👤 button in the shop header.
  *   Not signed in → opens the sign-in pop-up.
- *   Signed in     → small menu: name + phone, "طلباتي", "تسجيل الخروج".
+ *   Signed in     → small menu: name + phone, "حسابي", "طلباتي", "تسجيل الخروج".
  */
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -49,6 +49,9 @@ export default function AccountMenu() {
             <strong>{customer.name}</strong>
             <bdi dir="ltr">{prettyPhone(customer.phoneNumber)}</bdi>
           </div>
+          <Link to="/account" className="account-item" role="menuitem" onClick={() => setOpen(false)}>
+            <UserRound size={18} /> حسابي
+          </Link>
           <Link to="/orders" className="account-item" role="menuitem" onClick={() => setOpen(false)}>
             <Package size={18} /> طلباتي
           </Link>

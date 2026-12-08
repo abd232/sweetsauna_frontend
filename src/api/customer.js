@@ -20,6 +20,21 @@ export const verifyCode = (phoneNumber, code) => apiSend('POST', '/api/customer/
 export const register = (name, address) => apiSend('POST', '/api/customer/register', { name, address })
 export const signOutCustomer = () => apiSend('POST', '/api/customer/logout')
 
+// Account page ("حسابي")
+export const MY_DEVICES_KEY = ['customer', 'devices']
+export const updateCustomerMe = (name) => apiSend('PUT', '/api/customer/me', { name })
+
+// Saved delivery addresses: [{ id, label, text, isDefault }], main one first
+export const MY_ADDRESSES_KEY = ['customer', 'addresses']
+export const getMyAddresses = () => apiGet('/api/customer/addresses')
+export const addAddress = ({ label, text, makeDefault = false }) =>
+  apiSend('POST', '/api/customer/addresses', { label, text, makeDefault })
+export const updateAddress = (id, { label, text }) => apiSend('PUT', `/api/customer/addresses/${id}`, { label, text })
+export const setDefaultAddress = (id) => apiSend('POST', `/api/customer/addresses/${id}/default`)
+export const deleteAddress = (id) => apiSend('DELETE', `/api/customer/addresses/${id}`)
+export const getMyDevices = () => apiGet('/api/customer/devices') // [{ id, userAgent, createdAt, lastSeenAt, isCurrent }]
+export const signOutAllDevices = () => apiSend('POST', '/api/customer/logout-all')
+
 // Cart (every call returns the whole cart: { items, count, total })
 export const getCart = () => apiGet('/api/cart')
 export const addToCart = (productId, quantity = 1) => apiSend('POST', '/api/cart/items', { productId, quantity })
@@ -27,7 +42,7 @@ export const setCartQuantity = (productId, quantity) => apiSend('PUT', `/api/car
 export const removeFromCart = (productId) => apiSend('DELETE', `/api/cart/items/${productId}`)
 
 // Orders
-export const placeOrder = () => apiSend('POST', '/api/orders')
+export const placeOrder = (addressId) => apiSend('POST', '/api/orders', { addressId })
 export const getMyOrders = () => apiGet('/api/orders')
 
 /** Order status → Arabic label (same four statuses as the admin). */

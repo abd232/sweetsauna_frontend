@@ -8,7 +8,16 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { CART_KEY, CUSTOMER_ME_KEY, MY_ORDERS_KEY, getCustomerMe, signOutCustomer } from '../api/customer'
+import {
+  CART_KEY,
+  CUSTOMER_ME_KEY,
+  MY_ADDRESSES_KEY,
+  MY_DEVICES_KEY,
+  MY_ORDERS_KEY,
+  getCustomerMe,
+  signOutAllDevices,
+  signOutCustomer,
+} from '../api/customer'
 import { CustomerContext } from './CustomerContext'
 import SignInModal from './SignInModal'
 
@@ -53,16 +62,34 @@ export default function CustomerProvider({ children }) {
     setModalOpen(false)
   }, [])
 
+  /** Forget everything about the shopper in this browser. */
+  const clearShopper = useCallback(() => {
+    queryClient.setQueryData(CUSTOMER_ME_KEY, { isSignedIn: false })
+    queryClient.removeQueries({ queryKey: CART_KEY })
+    queryClient.removeQueries({ queryKey: MY_ORDERS_KEY })
+    queryClient.removeQueries({ queryKey: MY_DEVICES_KEY })
+    queryClient.removeQueries({ queryKey: MY_ADDRESSES_KEY })
+  }, [queryClient])
+
   const signOut = useCallback(async () => {
     try {
       await signOutCustomer()
     } finally {
-      queryClient.setQueryData(CUSTOMER_ME_KEY, { isSignedIn: false })
-      queryClient.removeQueries({ queryKey: CART_KEY })
-      queryClient.removeQueries({ queryKey: MY_ORDERS_KEY })
+      clearShopper()
       toast.success('تم تسجيل الخروج')
     }
-  }, [queryClient])
+  }, [clearShopper])
+
+  /** Sign out on every phone/browser. Unlike signOut, a failure keeps the shopper signed in and shows the error. */
+  const signOutAll = useCallback(async () => {
+    try {
+      await signOutAllDevices()
+      clearShopper()
+      toast.success('تم تسجيل الخروج من جميع الأجهزة')
+    } catch (err) {
+      toast.error(err.message)
+    }
+  }, [clearShopper])
 
   /** Called when the backend says "not signed in" (e.g. the admin blocked this number). */
   const markSignedOut = useCallback(() => {
@@ -77,9 +104,10 @@ export default function CustomerProvider({ children }) {
       isLoading: me.isLoading,
       requireCustomer,
       signOut,
+      signOutAll,
       markSignedOut,
     }),
-    [isSignedIn, me.data, me.isLoading, requireCustomer, signOut, markSignedOut],
+    [isSignedIn, me.data, me.isLoading, requireCustomer, signOut, signOutAll, markSignedOut],
   )
 
   return (
