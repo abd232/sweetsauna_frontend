@@ -19,8 +19,14 @@
   transition: background var(--transition);
 }
 
-.stepper-btn:hover {
+.stepper-btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.15);
+}
+
+/* "+" at the stock limit */
+.stepper-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .stepper-value {

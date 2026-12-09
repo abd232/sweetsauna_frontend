@@ -6,7 +6,9 @@
  *   openCart()        → signs in first if needed, then opens the cart drawer
  * Prices always come from the server (discounts included).
  *
- * Each cart item: { id (product id), name, arabicName, price, originalPrice, imageUrl, quantity }
+ * Each cart item: { id (product id), name, arabicName, price, originalPrice, imageUrl, quantity, stock }
+ * The server caps quantities at the stock; when it does, it answers with an error (shown as a toast)
+ * and the cart is reloaded, so the shopper sees the real amount.
  * The functions keep the same names as before, so components didn't need to change.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -28,6 +30,7 @@ const toItem = (line) => ({
   originalPrice: line.originalPrice,
   imageUrl: line.imageUrl,
   quantity: line.quantity,
+  stock: line.stock, // pieces left now; quantity > stock must be lowered before ordering
 })
 
 export default function CartProvider({ children }) {

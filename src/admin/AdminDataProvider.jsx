@@ -48,6 +48,9 @@ export default function AdminDataProvider({ children }) {
     queries: TABLE_KEYS.map((key) => ({
       queryKey: ['admin', key],
       queryFn: () => apiGet(ADMIN_TABLES[key]),
+      // Shoppers change stock/orders/users at any time: always reload when an admin page opens.
+      staleTime: 0,
+      refetchOnWindowFocus: true,
     })),
   })
 
@@ -125,6 +128,8 @@ export default function AdminDataProvider({ children }) {
       queryClient.setQueryData(['admin', 'orders'], (orders = []) =>
         orders.map((order) => (order.id === orderId ? updated : order)),
       )
+      // Cancelling gives stock back, re-opening takes it again → reload the products' stock.
+      queryClient.invalidateQueries({ queryKey: ['admin', 'products'] })
     },
     [queryClient],
   )

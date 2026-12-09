@@ -56,6 +56,34 @@
   direction: ltr;
 }
 
+/* ---------- Stock ---------- */
+.stock-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-dark);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Out of stock: faded image, no hover zoom */
+.product-card.sold-out .product-card-image img {
+  opacity: 0.45;
+  filter: grayscale(1);
+  transform: none;
+}
+
+.stock-low {
+  color: #b45309; /* amber: "only a few left" */
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
 /* ---------- Text ---------- */
 .product-card-body {
   flex: 1;

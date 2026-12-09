@@ -11,7 +11,7 @@ import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { CircleCheck, Loader2, MapPin, ShoppingBag, X } from 'lucide-react'
-import { MY_ORDERS_KEY, placeOrder } from '../api/customer'
+import { CART_KEY, MY_ORDERS_KEY, placeOrder } from '../api/customer'
 import { useCart } from '../cart/CartContext'
 import AddressForm from '../customer/AddressForm'
 import { useCustomer } from '../customer/CustomerContext'
@@ -38,6 +38,7 @@ export default function CartDrawer() {
   const chosenAddressId =
     addresses.find((a) => a.id === addressId)?.id ?? addresses.find((a) => a.isDefault)?.id ?? addresses[0]?.id ?? null
   const showAddressForm = addingAddress || addresses.length === 0 // no saved address → ask for one
+  const overStock = items.some((item) => item.quantity > item.stock) // fix these lines before ordering
 
   const close = () => {
     setPlacedOrder(null)
@@ -54,10 +55,15 @@ export default function CartDrawer() {
       const order = await placeOrder(chosenAddressId)
       clearCart()
       queryClient.invalidateQueries({ queryKey: MY_ORDERS_KEY })
+      // Stock went down: refresh the product cards (store + home).
+      queryClient.invalidateQueries({ queryKey: ['products'] })
+      queryClient.invalidateQueries({ queryKey: ['special-menus'] })
       setPlacedOrder(order)
       toast.success(`تم تأكيد طلبك #${order.id}`)
     } catch (err) {
       toast.error(err.message)
+      // Not enough stock (409): reload the cart so the lines show what's left.
+      if (err.status === 409) queryClient.invalidateQueries({ queryKey: CART_KEY })
     } finally {
       setPlacing(false)
     }
@@ -123,8 +129,15 @@ export default function CartDrawer() {
                     <QuantityStepper
                       size="sm"
                       value={item.quantity}
+                      max={item.stock}
                       onChange={(quantity) => setQuantity(item.id, quantity)}
                     />
+                    {/* Stock dropped after it was added (someone else bought it) */}
+                    {item.quantity > item.stock && (
+                      <span className="cart-item-stock">
+                        {item.stock > 0 ? `متوفر ${item.stock} فقط — قلّل الكمية` : 'نفدت الكمية — احذفه من السلة'}
+                      </span>
+                    )}
                   </div>
 
                   {/* Line total = price × quantity */}
@@ -191,7 +204,7 @@ export default function CartDrawer() {
                 type="button"
                 className="btn btn-dark cart-checkout"
                 onClick={confirmOrder}
-                disabled={placing || isSaving || !chosenAddressId || showAddressForm}
+                disabled={placing || isSaving || !chosenAddressId || showAddressForm || overStock}
               >
                 {placing ? <Loader2 size={20} className="spin" /> : 'تأكيد الطلب'}
               </button>

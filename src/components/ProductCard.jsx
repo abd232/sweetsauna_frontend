@@ -10,7 +10,10 @@
  *   │ [ Add  🛒 ] │  ← becomes  [ − 2 + ]  once it's in the cart
  *   └─────────────┘
  *
- * product: { id, name, arabicName, price, imageUrl }
+ * Stock: 0 → faded image, "نفدت الكمية" badge and a disabled button; 1–5 → "متبقي n فقط";
+ * the + button stops at the stock.
+ *
+ * product: { id, name, arabicName, price, imageUrl, stock }
  * Discount support is ready: if the backend later adds
  *   discountPercentage (e.g. 20) and discountedPrice (e.g. 80)
  * to the product, the badge and old price appear automatically.
@@ -21,6 +24,8 @@ import { displayName, formatPrice } from '../utils/format'
 import QuantityStepper from './QuantityStepper'
 import './ProductCard.css'
 
+const LOW_STOCK = 5 // show "متبقي n فقط" at this many or fewer
+
 export default function ProductCard({ product }) {
   const { items, addItem, setQuantity } = useCart()
   const inCart = items.find((item) => item.id === product.id)
@@ -30,8 +35,13 @@ export default function ProductCard({ product }) {
   const finalPrice = hasDiscount ? product.discountedPrice : product.price
   const name = displayName(product)
 
+  // Stock from the server: 0 = sold out; a few left → "متبقي 3 فقط".
+  const stock = product.stock ?? Infinity // older data without stock: don't block anything
+  const soldOut = stock <= 0
+  const lowStock = !soldOut && stock <= LOW_STOCK
+
   return (
-    <article className="product-card">
+    <article className={soldOut ? 'product-card sold-out' : 'product-card'}>
       <div className="product-card-image">
         {product.imageUrl ? (
           <img src={product.imageUrl} alt={name} loading="lazy" />
@@ -39,7 +49,8 @@ export default function ProductCard({ product }) {
           <ImageOff className="product-card-noimg" size={36} strokeWidth={1.4} aria-hidden="true" />
         )}
 
-        {hasDiscount && <span className="discount-badge">-{product.discountPercentage}%</span>}
+        {hasDiscount && !soldOut && <span className="discount-badge">-{product.discountPercentage}%</span>}
+        {soldOut && <span className="stock-badge">نفدت الكمية</span>}
       </div>
 
       <div className="product-card-body">
@@ -52,9 +63,19 @@ export default function ProductCard({ product }) {
           {hasDiscount && <s className="price-old">{formatPrice(product.price)}</s>}
         </div>
 
+        {lowStock && <span className="stock-low">متبقي {stock} فقط</span>}
+
         <div className="product-card-action">
           {inCart ? (
-            <QuantityStepper value={inCart.quantity} onChange={(quantity) => setQuantity(product.id, quantity)} />
+            <QuantityStepper
+              value={inCart.quantity}
+              max={stock}
+              onChange={(quantity) => setQuantity(product.id, quantity)}
+            />
+          ) : soldOut ? (
+            <button type="button" className="btn btn-primary product-card-add" disabled>
+              نفدت الكمية
+            </button>
           ) : (
             <button
               type="button"

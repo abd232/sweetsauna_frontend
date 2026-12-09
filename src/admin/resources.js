@@ -40,7 +40,7 @@ export const RESOURCES = {
       { name: 'name', label: 'Name' },
       { name: 'arabicName', label: 'Arabic name' },
       { name: 'price', label: 'Price', format: 'price' },
-      { name: 'quantity', label: 'Stock' },
+      { name: 'quantity', label: 'Stock', format: 'stock' },
     ],
     fields: [
       ...nameFields,

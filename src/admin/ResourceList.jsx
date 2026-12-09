@@ -31,6 +31,7 @@ function formatCell(value, format) {
     return value ? <span className="admin-badge admin-badge-green">Yes</span> : <span className="admin-badge">No</span>
   }
   if (value == null || value === '') return <span className="admin-muted">—</span>
+  if (format === 'stock') return value <= 0 ? <span className="admin-badge admin-badge-red">Out of stock</span> : value
   if (format === 'price') return formatPrice(value)
   if (format === 'percent') return `${value}%`
   if (format === 'count') return Array.isArray(value) ? value.length : 0
